@@ -21,7 +21,7 @@ h2{font-size:20px;margin:6px 0 14px}
 label,.lb{display:block;font-size:14px;font-weight:600;margin-bottom:14px}
 input,select,textarea{display:block;width:100%;margin-top:6px;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:6px}
+.seg{display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:6px}
 .seg button{border:0;padding:12px;background:#fff;font:inherit;font-weight:700}.seg button.on{background:var(--g);color:#fff}
 .btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font:inherit;font-size:17px;font-weight:800;background:var(--g);color:#fff;margin-top:8px}
 .btn.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}
@@ -63,7 +63,7 @@ input,select,textarea{display:block;width:100%;margin-top:6px;font:inherit;font-
 <section class="v" id="vForm">
   <h2 id="fTitle">回報成交</h2>
   <form id="form" novalidate>
-    <div class="lb">類型<div class="seg" id="seg"><button type="button" data-t="新件" class="on">新件成交</button><button type="button" data-t="續約">續約</button></div></div>
+    <div class="lb">類型<div class="seg" id="seg"><button type="button" data-t="新件" class="on">新件成交</button><button type="button" data-t="續約">續約</button><button type="button" data-t="代管">代管</button></div></div>
     <label>物件地址＊<input id="addr" placeholder="例：鼓山區美術東二路 100 號 8 樓"></label>
     <label>房客姓名＊<input id="tenant"></label>
     <div class="two"><label>月租金＊<input id="rent" inputmode="numeric" placeholder="元"></label><label>服務費＊<input id="fee" inputmode="numeric" placeholder="元"></label></div>
@@ -155,7 +155,7 @@ function route() {
   const view = p.get('view') || 'form';
   if (view === 'mine') return openMine(ym(new Date()));
   if (view === 'confirm') return openConfirm(p.get('m') || ym(new Date(new Date().setDate(0))));
-  openForm(p.get('type') === '續約' ? '續約' : '新件', p.get('addr') || '');
+  openForm(['續約', '代管'].includes(p.get('type')) ? p.get('type') : '新件', p.get('addr') || '');
 }
 
 /* ---- 綁定 ---- */
@@ -167,7 +167,7 @@ $('#bGo').addEventListener('click', async () => {
 });
 
 /* ---- 回報表單 ---- */
-function setType(t) { type = t; document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $('#fTitle').textContent = t === '新件' ? '回報成交' : '回報續約'; }
+function setType(t) { type = t; document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $('#fTitle').textContent = { '新件': '回報成交', '續約': '回報續約', '代管': '回報代管' }[t]; }
 $('#seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setType(b.dataset.t); });
 function openForm(t, addr) {
   $('#form').reset(); setType(t); $('#fErr').textContent = '';
@@ -235,7 +235,7 @@ async function openConfirm(m) {
     $('#cTitle').textContent = `${+m.slice(5)} 月結帳確認`;
     const sum = r.list.reduce((a, c) => a + Number(c.fee || 0), 0);
     $('#cSum').textContent = money(sum);
-    $('#cCount').textContent = `${r.list.length} 件（新件 ${r.list.filter(c => c.type === '新件').length}・續約 ${r.list.filter(c => c.type === '續約').length}）`;
+    $('#cCount').textContent = `${r.list.length} 件（` + ['新件', '續約', '代管'].map(t => `${t} ${r.list.filter(c => c.type === t).length}`).join('・') + '）';
     renderList('#cList', r.list);
     if (r.confirmed) { $('#cState').style.display = 'block'; $('#cState').textContent = `您已於 ${r.confirmed.at} 回覆「${r.confirmed.result}」。如需更正可再按一次。`; }
     show('vConf');
