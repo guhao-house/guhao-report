@@ -51,6 +51,8 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
 .list li{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
 .list b{display:block}.list small{color:var(--mut)}
 .tag{font-size:12px;border-radius:99px;padding:1px 8px;border:1px solid var(--line);margin-inline-end:4px;white-space:nowrap}
+.seg.wrap{display:grid;grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}.seg.wrap button{border-bottom:1px solid var(--line)}.seg.wrap button:nth-child(2n){border-inline-end:0}
+.mini{border:1px solid var(--g);color:var(--g);background:#fff;border-radius:99px;padding:4px 12px;font:inherit;font-size:13px;font-weight:700;margin-top:6px}
 .tag.p{color:var(--red);border-color:var(--red)}
 .big{font-size:30px;font-weight:900;margin:4px 0}
 .mut{color:var(--mut);font-size:14px}
@@ -225,6 +227,23 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
   <div class="nav"><button class="btn" data-go="form">回報案件</button></div>
 </section>
 
+<section class="v" id="vAtt">
+  <h2>補單據</h2>
+  <div class="sec"><b id="aCase"></b><div class="mut" id="aAddr"></div></div>
+  <div class="sec">
+    <div class="lb">單據種類</div>
+    <div class="seg wrap" id="aKind">
+      <button type="button" data-v="出租方匯款單">出租方匯款單</button><button type="button" data-v="承租方匯款單">承租方匯款單</button><button type="button" data-v="代管費匯款單">代管費匯款單</button><button type="button" data-v="水電瓦斯收據">水電瓦斯收據</button><button type="button" data-v="合約書">合約書</button><button type="button" data-v="雙方證件">雙方證件</button><button type="button" data-v="現況照片">現況照片</button><button type="button" data-v="其他">其他</button>
+    </div>
+    <label style="margin-top:12px">照片（可一次選多張，最多 6 張）<input id="aFiles" type="file" accept="image/*" multiple></label>
+    <div class="mut" id="aCount"></div>
+    <label style="margin-top:12px">備註（選填）<input id="aNote" placeholder="例：12 月電費、末五碼 12345"></label>
+  </div>
+  <div class="err" id="aErr"></div>
+  <button class="btn" id="aGo">上傳給秘書</button>
+  <button class="btn alt" id="aBack">返回我的案件</button>
+</section>
+
 <section class="v" id="vConf">
   <h2 id="cTitle">月結確認</h2>
   <p class="mut">以下是系統裡您這個月參與（開發或行銷）的案件。有成交、續約、代管不在清單上，請按「要補件」說明，並回報那一件。</p>
@@ -326,7 +345,8 @@ function fakeApi(action, extra) {
   const staff = ['王崇宇', '陳琬尹', '翁子涵', '陳昱臻', '林郁嘉', '楊佳華'];
   if (action === 'me' || action === 'bind') return { ok: true, bound: true, name: '王崇宇', role: '管理者', staff };
   if (action === 'submit') return { ok: true, id: 'GH2612-002（預覽）', feeL: extra.data.feeL, feeT: extra.data.feeT, hasPhoto: !!extra.data.photo };
-  if (action === 'mine') return { ok: true, month: extra.month, list: [{ id: 'GH2612-001', type: '成交', addr: '左營區博愛二路322號7樓之15', fee: 37500, stL: '待入帳', stT: '已入帳', date: '2026-12-05', role: '開發' }], confirmed: null };
+  if (action === 'mine') return { ok: true, month: extra.month, list: [{ id: 'GH2612-001', type: '成交', addr: '左營區博愛二路322號7樓之15', fee: 37500, stL: '待入帳', stT: '已入帳', date: '2026-12-05', role: '開發', docs: 0 }], confirmed: null };
+  if (action === 'attach') return { ok: true, count: extra.files.length };
   return { ok: true };
 }
 
@@ -445,7 +465,7 @@ $('#form').addEventListener('submit', async e => {
       <div class="row"><span>出租方 (A)</span><b>${side('A', d.feeL, d.dueL)}</b></div>
       ${d.type === '代管' ? `<div class="row"><span>代管費</span><b>${d.mgmtMode === '一次收足' ? '一次收足 ' + money(d.mgmtTotal) + '（' + esc(d.dueM) + '）' : '每月 ' + money(d.mgmtFee)}</b></div>` : `<div class="row"><span>承租方 (B)</span><b>${side('B', d.feeT, d.dueT)}</b></div>`}
       ${d.signDate ? '<p class="mut">記得在簽約後 28 天內把實價登錄資料交給秘書。</p>' : ''}
-      ${r.hasPhoto ? '' : '<p class="mut">尚未附單據，入帳後請把匯款單傳給秘書。</p>'}`;
+      ${r.hasPhoto ? '' : '<p class="mut">尚未附單據。入帳後到「我的案件」按該案的「補單據」上傳匯款單或收據。</p>'}`;
     show('vDone');
   } catch (err) { $('#fErr').textContent = err.message; }
   b.disabled = false; b.textContent = '送出給秘書';
@@ -457,7 +477,8 @@ const stTag = (lab, st) => (!st || st === '免收' || st === '每月收') ? '' :
 function renderList(sel, list) {
   $(sel).innerHTML = list.length ? list.map(c => `<li><b>${esc(c.addr)}</b>
     <span class="tag">${esc(c.type)}</span><span class="tag">${esc(c.role)}</span>${stTag('出租方', c.stL)}${stTag('承租方', c.stT)}${stTag('代管費', c.stM)}
-    <br><small>${esc(c.id)}｜${esc(c.date)}｜服務費 ${money(c.fee)}</small></li>`).join('') : '<li><small>這個月還沒有案件</small></li>';
+    <br><small>${esc(c.id)}｜${esc(c.date)}｜服務費 ${money(c.fee)}｜單據 ${Number(c.docs || 0)} 張</small>
+    ${sel === '#mList' ? `<br><button type="button" class="mini" data-att="${esc(c.id)}" data-addr="${esc(c.addr)}">＋補單據</button>` : ''}</li>`).join('') : '<li><small>這個月還沒有案件</small></li>';
 }
 async function openMine(m) {
   show('vLoad'); $('#loadMsg').textContent = '讀取案件…';
@@ -471,6 +492,34 @@ async function openMine(m) {
     show('vMine');
   } catch (e) { fail(e.message); }
 }
+/* ---- 補單據 ---- */
+let aId = '', aMonth = '';
+$('#mList').addEventListener('click', e => {
+  const b = e.target.closest('[data-att]'); if (!b) return;
+  aId = b.dataset.att; aMonth = ($('#mTabs .on') || {}).dataset?.m || ym(new Date());
+  $('#aCase').textContent = aId; $('#aAddr').textContent = b.dataset.addr;
+  $$('#aKind button').forEach(x => x.classList.remove('on'));
+  $('#aFiles').value = ''; $('#aNote').value = ''; $('#aErr').textContent = ''; $('#aCount').textContent = '';
+  show('vAtt');
+});
+$('#aKind').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('#aKind button').forEach(x => x.classList.toggle('on', x === b)); $('#aErr').textContent = ''; });
+$('#aFiles').addEventListener('change', () => { const n = $('#aFiles').files.length; $('#aCount').textContent = n ? `已選 ${n} 張${n > 6 ? '（只會上傳前 6 張）' : ''}` : ''; });
+$('#aBack').addEventListener('click', () => openMine(aMonth));
+$('#aGo').addEventListener('click', async () => {
+  const kind = ($('#aKind .on') || {}).dataset?.v;
+  const fs = [...$('#aFiles').files].slice(0, 6);
+  if (!kind) { $('#aErr').textContent = '請選擇單據種類'; return; }
+  if (!fs.length) { $('#aErr').textContent = '請選擇照片'; return; }
+  const b = $('#aGo'); b.disabled = true; b.textContent = '上傳中…'; $('#aErr').textContent = '';
+  try {
+    const files = []; for (const f of fs) files.push(await shrink(f));
+    const r = await api('attach', { id: aId, kind, files, note: $('#aNote').value });
+    b.textContent = `已上傳 ${r.count} 張 ✓`;
+    setTimeout(() => { b.disabled = false; b.textContent = '上傳給秘書'; openMine(aMonth); }, 1200);
+    return;
+  } catch (err) { $('#aErr').textContent = err.message; }
+  b.disabled = false; b.textContent = '上傳給秘書';
+});
 $('#mTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) openMine(b.dataset.m); });
 
 /* ---- 月結確認 ---- */
