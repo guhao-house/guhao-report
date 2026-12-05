@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>固豪成交回報</title>
+<script>
+  /* ===== 部署前只需要改這兩行 ===== */
+  const LIFF_ID = '2013007121-NkCplgzx';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbz2sjl8nxVr0KVKZ14aZE07YXjItLHlp8EfuGH53nOjj5D0T7LjuWI1m7qfpk4-Pb7j/exec';
+</script>
+<style>
+:root{--g:#06c755;--ink:#1a1917;--mut:#6b665f;--line:#e2ded8;--bg:#f6f5f2;--red:#c8371e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--ink);color:#fff;padding:16px 18px;padding-top:calc(16px + env(safe-area-inset-top))}
+header b{font-size:18px;display:block}header small{opacity:.7;font-size:13px}
+main{padding:16px 18px 32px;max-width:560px;margin:auto}
+.v{display:none}.v.on{display:block}
+h2{font-size:20px;margin:6px 0 14px}
+label,.lb{display:block;font-size:14px;font-weight:600;margin-bottom:14px}
+input,select,textarea{display:block;width:100%;margin-top:6px;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:6px}
+.seg button{border:0;padding:12px;background:#fff;font:inherit;font-weight:700}.seg button.on{background:var(--g);color:#fff}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font:inherit;font-size:17px;font-weight:800;background:var(--g);color:#fff;margin-top:8px}
+.btn.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5}
+.err{color:var(--red);font-size:14px;min-height:20px;margin:6px 0}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.row:first-child{border-top:0}.row span{color:var(--mut)}
+.list{list-style:none;margin:0;padding:0}
+.list li{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.list b{display:block}.list small{color:var(--mut)}
+.tag{font-size:12px;border-radius:99px;padding:1px 8px;border:1px solid var(--line);margin-inline-end:4px}
+.tag.p{color:var(--red);border-color:var(--red)}
+.big{font-size:30px;font-weight:900;margin:4px 0}
+.mut{color:var(--mut);font-size:14px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1;border:1px solid var(--line);background:#fff;border-radius:99px;padding:9px;font:inherit;font-size:14px}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.spin{width:36px;height:36px;border:4px solid var(--line);border-top-color:var(--g);border-radius:50%;margin:60px auto 16px;animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+.ok{width:64px;height:64px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;font-size:34px;margin:24px auto 8px}
+.nav{display:flex;gap:8px;margin-top:18px}.nav .btn{margin:0}
+</style>
+</head>
+<body>
+<header><b>固豪成交回報</b><small id="who">載入中…</small></header>
+<main>
+
+<section class="v on" id="vLoad"><div class="spin"></div><p class="mut" style="text-align:center" id="loadMsg">連線中…</p></section>
+
+<section class="v" id="vBind">
+  <h2>第一次使用，請綁定</h2>
+  <p class="mut">請輸入秘書給您的 6 位數綁定碼，綁定一次之後就不用再輸入。</p>
+  <label>綁定碼<input id="bCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
+  <div class="err" id="bErr"></div>
+  <button class="btn" id="bGo">綁定</button>
+</section>
+
+<section class="v" id="vForm">
+  <h2 id="fTitle">回報成交</h2>
+  <form id="form" novalidate>
+    <div class="lb">類型<div class="seg" id="seg"><button type="button" data-t="新件" class="on">新件成交</button><button type="button" data-t="續約">續約</button></div></div>
+    <label>物件地址＊<input id="addr" placeholder="例：鼓山區美術東二路 100 號 8 樓"></label>
+    <label>房客姓名＊<input id="tenant"></label>
+    <div class="two"><label>月租金＊<input id="rent" inputmode="numeric" placeholder="元"></label><label>服務費＊<input id="fee" inputmode="numeric" placeholder="元"></label></div>
+    <label>成交日＊<input id="dealDate" type="date"></label>
+    <div class="two"><label>租期起<input id="start" type="date"></label><label>租期迄<input id="end" type="date"></label></div>
+    <div class="two"><label>收款方式<select id="pay"><option>匯款</option><option>現金</option><option>房東扣抵</option></select></label><label>預計入帳日＊<input id="payDate" type="date"></label></div>
+    <label>匯款單／收據照片<input id="photo" type="file" accept="image/*"></label>
+    <label>備註<textarea id="note" rows="2"></textarea></label>
+    <div class="err" id="fErr"></div>
+    <button class="btn" id="fGo">送出給秘書</button>
+  </form>
+  <div class="nav"><button class="btn alt" data-go="mine">我的案件</button></div>
+</section>
+
+<section class="v" id="vDone">
+  <div class="ok">✓</div>
+  <h2 style="text-align:center">已送出給秘書</h2>
+  <div class="card" id="dCard"></div>
+  <button class="btn" id="dAgain">再回報一筆</button>
+  <button class="btn alt" data-close>關閉</button>
+</section>
+
+<section class="v" id="vMine">
+  <h2>我的案件</h2>
+  <div class="tabs" id="mTabs"></div>
+  <div class="card"><div class="mut" id="mSum"></div></div>
+  <ul class="list" id="mList"></ul>
+  <div class="nav"><button class="btn" data-go="form">回報成交</button></div>
+</section>
+
+<section class="v" id="vConf">
+  <h2 id="cTitle">月結確認</h2>
+  <p class="mut">以下是系統裡您這個月的案件。如果有成交或續約不在清單上，請按「要補件」說明，並回報那一件。</p>
+  <div class="card"><div class="big" id="cSum"></div><div class="mut" id="cCount"></div></div>
+  <ul class="list" id="cList"></ul>
+  <div id="cState" class="card" style="display:none"></div>
+  <div id="cAct">
+    <button class="btn" id="cOk">確認無誤</button>
+    <button class="btn alt" id="cFix">要補件</button>
+    <div id="cFixBox" style="display:none;margin-top:12px">
+      <label>要補哪一件？<textarea id="cNote" rows="3" placeholder="例：11/20 明華路 200 號續約漏報"></textarea></label>
+      <button class="btn" id="cSend">送出補件說明</button>
+    </div>
+    <div class="err" id="cErr"></div>
+  </div>
+</section>
+
+<section class="v" id="vErr"><h2>發生問題</h2><p id="eMsg"></p><button class="btn" onclick="location.reload()">重新載入</button></section>
+</main>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => '$' + Number(n || 0).toLocaleString('zh-TW');
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const ym = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+let idToken = '', me = null, type = '新件';
+
+function show(id) { document.querySelectorAll('.v').forEach(v => v.classList.toggle('on', v.id === id)); window.scrollTo(0, 0); }
+function fail(msg) { $('#eMsg').textContent = msg; show('vErr'); }
+
+async function api(action, extra = {}) {
+  // 不加 Content-Type，讓瀏覽器當成簡單請求，Apps Script 才收得到
+  const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action, idToken, ...extra }) });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || '伺服器錯誤');
+  return j;
+}
+
+async function start() {
+  try {
+    await liff.init({ liffId: LIFF_ID });
+    if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+    idToken = liff.getIDToken();
+    if (!idToken) throw new Error('LIFF 未開啟 openid 權限，請通知管理者');
+    const r = await api('me');
+    if (!r.bound) { $('#who').textContent = '尚未綁定'; show('vBind'); return; }
+    setMe(r); route();
+  } catch (e) { fail(e.message); }
+}
+
+function setMe(r) { me = r; $('#who').textContent = `${r.name}｜${r.role}`; }
+
+function route() {
+  const p = new URLSearchParams(location.search);
+  const view = p.get('view') || 'form';
+  if (view === 'mine') return openMine(ym(new Date()));
+  if (view === 'confirm') return openConfirm(p.get('m') || ym(new Date(new Date().setDate(0))));
+  openForm(p.get('type') === '續約' ? '續約' : '新件', p.get('addr') || '');
+}
+
+/* ---- 綁定 ---- */
+$('#bGo').addEventListener('click', async () => {
+  const b = $('#bGo'); b.disabled = true; $('#bErr').textContent = '';
+  try { const r = await api('bind', { code: $('#bCode').value.trim() }); setMe(r); route(); }
+  catch (e) { $('#bErr').textContent = e.message; }
+  b.disabled = false;
+});
+
+/* ---- 回報表單 ---- */
+function setType(t) { type = t; document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $('#fTitle').textContent = t === '新件' ? '回報成交' : '回報續約'; }
+$('#seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setType(b.dataset.t); });
+function openForm(t, addr) {
+  $('#form').reset(); setType(t); $('#fErr').textContent = '';
+  $('#addr').value = addr; $('#dealDate').value = ymd(new Date());
+  const pd = new Date(); pd.setDate(pd.getDate() + 5); $('#payDate').value = ymd(pd);
+  show('vForm');
+}
+
+async function shrink(file) {
+  const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); });
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return { type: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.8).split(',')[1] };
+}
+
+$('#form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const b = $('#fGo'); b.disabled = true; b.textContent = '送出中…'; $('#fErr').textContent = '';
+  try {
+    const data = { type };
+    ['addr', 'tenant', 'rent', 'fee', 'dealDate', 'start', 'end', 'pay', 'payDate', 'note'].forEach(k => data[k] = $('#' + k).value.trim());
+    const f = $('#photo').files[0];
+    if (f) data.photo = await shrink(f);
+    const r = await api('submit', { data });
+    $('#dCard').innerHTML = `<div class="row"><span>案件編號</span><b>${esc(r.id)}</b></div>
+      <div class="row"><span>類型</span><b>${esc(type)}</b></div>
+      <div class="row"><span>物件</span><b>${esc(data.addr)}</b></div>
+      <div class="row"><span>服務費</span><b>${money(r.fee)}</b></div>
+      <div class="row"><span>預計入帳</span><b>${esc(data.payDate)}</b></div>
+      ${r.hasPhoto ? '' : '<p class="mut">尚未附單據，入帳後請把匯款單傳給秘書。</p>'}`;
+    show('vDone');
+  } catch (err) { $('#fErr').textContent = err.message; }
+  b.disabled = false; b.textContent = '送出給秘書';
+});
+$('#dAgain').addEventListener('click', () => openForm('新件', ''));
+
+/* ---- 我的案件 ---- */
+async function openMine(m) {
+  show('vLoad'); $('#loadMsg').textContent = '讀取案件…';
+  try {
+    const r = await api('mine', { month: m });
+    const now = new Date(), last = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    $('#mTabs').innerHTML = [ym(now), ym(last)].map(x => `<button data-m="${x}" class="${x === m ? 'on' : ''}">${+x.slice(5)} 月</button>`).join('');
+    renderList('#mList', r.list);
+    const sum = r.list.reduce((a, c) => a + Number(c.fee || 0), 0);
+    $('#mSum').innerHTML = `${esc(m)}：${r.list.length} 件，服務費 ${money(sum)}` + (r.confirmed ? `<br>月結：${esc(r.confirmed.result)}（${esc(r.confirmed.at)}）` : '');
+    show('vMine');
+  } catch (e) { fail(e.message); }
+}
+$('#mTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) openMine(b.dataset.m); });
+
+function renderList(sel, list) {
+  $(sel).innerHTML = list.length ? list.map(c => `<li><b>${esc(c.addr)}</b>
+    <span class="tag">${esc(c.type)}</span><span class="tag ${c.status === '待入帳' ? 'p' : ''}">${esc(c.status)}</span>
+    <small>${esc(c.id)}｜${esc(c.date)}｜${money(c.fee)}</small></li>`).join('') : '<li><small>這個月還沒有案件</small></li>';
+}
+
+/* ---- 月結確認 ---- */
+let cMonth = '';
+async function openConfirm(m) {
+  cMonth = m; show('vLoad'); $('#loadMsg').textContent = '讀取案件…';
+  try {
+    const r = await api('mine', { month: m });
+    $('#cTitle').textContent = `${+m.slice(5)} 月結帳確認`;
+    const sum = r.list.reduce((a, c) => a + Number(c.fee || 0), 0);
+    $('#cSum').textContent = money(sum);
+    $('#cCount').textContent = `${r.list.length} 件（新件 ${r.list.filter(c => c.type === '新件').length}・續約 ${r.list.filter(c => c.type === '續約').length}）`;
+    renderList('#cList', r.list);
+    if (r.confirmed) { $('#cState').style.display = 'block'; $('#cState').textContent = `您已於 ${r.confirmed.at} 回覆「${r.confirmed.result}」。如需更正可再按一次。`; }
+    show('vConf');
+  } catch (e) { fail(e.message); }
+}
+async function sendConfirm(result, note) {
+  $('#cErr').textContent = '';
+  try {
+    await api('confirm', { month: cMonth, result, note });
+    $('#cAct').innerHTML = `<div class="ok">✓</div><h2 style="text-align:center">已回覆秘書</h2>
+      ${result === '要補件' ? '<button class="btn" id="cNew">現在回報漏掉的案件</button>' : ''}<button class="btn alt" data-close>關閉</button>`;
+    const n = $('#cNew'); if (n) n.addEventListener('click', () => openForm('新件', ''));
+  } catch (e) { $('#cErr').textContent = e.message; }
+}
+$('#cOk').addEventListener('click', () => sendConfirm('確認無誤', ''));
+$('#cFix').addEventListener('click', () => { $('#cFixBox').style.display = 'block'; $('#cNote').focus(); });
+$('#cSend').addEventListener('click', () => sendConfirm('要補件', $('#cNote').value.trim()));
+
+/* ---- 共用按鈕 ---- */
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]');
+  if (g) g.dataset.go === 'mine' ? openMine(ym(new Date())) : openForm('新件', '');
+  if (e.target.closest('[data-close]')) { if (liff.isInClient()) liff.closeWindow(); else history.back(); }
+});
+
+start();
+}
+</script>
+</body>
+</html>
