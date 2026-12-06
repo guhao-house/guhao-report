@@ -314,7 +314,7 @@ function refresh() {
   $$('.req-T').forEach(x => x.classList.toggle('hide', !must));
   $('.lbl-period').textContent = mg ? '代管期間起' : '租期起';
   $('.lbl-period-end').textContent = mg ? '代管期間迄' : '租期迄';
-  $('#fTitle').textContent = { 成交: '回報成交', 續約: '回報續約', 代管: '回報代管', 違約: '回報違約' }[t];
+  $('#fTitle').textContent = (editId ? `修改 ${editId}・` : '') + { 成交: '回報成交', 續約: '回報續約', 代管: '回報代管', 違約: '回報違約' }[t];
   $$('.acct').forEach(l => l.classList.toggle('hide', segVal(l.dataset.for) !== '匯款'));
   $('.intro').classList.toggle('hide', segVal('introBy') === '無');
   $('.coopbox').classList.toggle('hide', segVal('coop') !== '有');
@@ -345,7 +345,9 @@ function fakeApi(action, extra) {
   const staff = ['王崇宇', '陳琬尹', '翁子涵', '陳昱臻', '林郁嘉', '楊佳華'];
   if (action === 'me' || action === 'bind') return { ok: true, bound: true, name: '王崇宇', role: '管理者', staff };
   if (action === 'submit') return { ok: true, id: 'GH2612-002（預覽）', feeL: extra.data.feeL, feeT: extra.data.feeT, hasPhoto: !!extra.data.photo };
-  if (action === 'mine') return { ok: true, month: extra.month, list: [{ id: 'GH2612-001', type: '成交', addr: '左營區博愛二路322號7樓之15', fee: 37500, stL: '待入帳', stT: '已入帳', date: '2026-12-05', role: '開發', docs: 0 }], confirmed: null };
+  if (action === 'mine') return { ok: true, month: extra.month, list: [{ id: 'GH2612-001', type: '成交', addr: '左營區博愛二路322號7樓之15', fee: 37500, stL: '待入帳', stT: '已入帳', date: '2026-12-05', role: '開發', docs: 0, caseName: '築硯', building: '築硯A棟', editable: true }], confirmed: null };
+  if (action === 'get') return { ok: true, id: extra.id, status: '進行中', editable: true, data: { type: '成交', clientType: '自然人', dev: '王崇宇', mkt: '陳琬尹', dealDate: '2026-12-05', caseName: '築硯', building: '築硯A棟', district: '左營區', addr: '博愛二路322號7樓之15', rent: '25000', feeL: '25000', payL: '匯款', dueL: '2026-12-10', feeT: '12500', payT: '現金', dueT: '2026-12-10', nameL: '林房東', nameT: '陳房客', invL: '紙本', rentIncl: '管理費,網路', docs: '現況照片' } };
+  if (action === 'update') return { ok: true, id: extra.id, changed: 2 };
   if (action === 'attach') return { ok: true, count: extra.files.length };
   return { ok: true };
 }
@@ -387,8 +389,28 @@ $('#bGo').addEventListener('click', async () => {
 });
 
 /* ---- 表單 ---- */
+let editId = '';
+function setEditMode(id) {
+  editId = id || '';
+  $('#fGo').textContent = editId ? '儲存修改' : '送出給秘書';
+  const pl = $('#photo').closest('label'); if (pl) pl.classList.toggle('hide', !!editId);
+}
+async function openEdit(id) {
+  show('vLoad'); $('#loadMsg').textContent = '讀取案件…';
+  try {
+    const r = await api('get', { id });
+    if (!r.editable) throw new Error(`這件已「${r.status}」，不能再修改，請找秘書`);
+    const d = r.data;
+    openForm(d.type || '成交', '', '');
+    IDS.forEach(k => { if (d[k] !== undefined && $('#' + k)) $('#' + k).value = d[k]; });
+    SEGS.forEach(k => { if (d[k]) $$(`.seg[data-name="${k}"] button`).forEach(b => b.classList.toggle('on', b.dataset.v === d[k])); });
+    ['rentIncl', 'docs'].forEach(k => { const v = String(d[k] || '').split(','); $$(`.chips[data-name="${k}"] input`).forEach(i => i.checked = v.includes(i.value)); });
+    mgmtTouched = true; totalTouched = true;
+    setEditMode(r.id); refresh();
+  } catch (e) { fail(e.message); }
+}
 function openForm(type, addr, district) {
-  $('#form').reset(); mgmtTouched = false; totalTouched = false;
+  $('#form').reset(); mgmtTouched = false; totalTouched = false; setEditMode('');
   $$('.seg').forEach(s => { const first = s.querySelector('button'); s.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === first)); });
   if (['成交', '續約', '代管', '違約'].includes(type)) setSeg('type', type);
   $('#addr').value = addr || '';
@@ -453,7 +475,19 @@ $('#form').addEventListener('submit', async e => {
   if (miss.length) { $('#fErr').textContent = '請填寫：' + miss.join('、'); return; }
   if (me && me.role === '業務' && d.dev !== me.name && d.mkt !== me.name) { $('#fErr').textContent = '開發或行銷專員其中一位必須是你自己'; return; }
   const b = $('#fGo'); b.disabled = true; b.textContent = '送出中…'; $('#fErr').textContent = '';
+  if (editId) {
+    try {
+      const r = await api('update', { id: editId, data: d });
+      $('#dCard').innerHTML = `<div class="row"><span>案件編號</span><b>${esc(r.id)}</b></div>
+        <p class="mut">${r.changed ? `已修改 ${r.changed} 個欄位，秘書會收到通知。` : '沒有任何欄位變動。'}</p>`;
+      $('#vDone h2').textContent = '已儲存修改';
+      setEditMode(''); show('vDone');
+    } catch (err) { $('#fErr').textContent = err.message; }
+    b.disabled = false; b.textContent = editId ? '儲存修改' : '送出給秘書';
+    return;
+  }
   try {
+    $('#vDone h2').textContent = '已送出給秘書';
     const f = $('#photo').files[0];
     if (f) d.photo = await shrink(f);
     const r = await api('submit', { data: d });
@@ -468,17 +502,18 @@ $('#form').addEventListener('submit', async e => {
       ${r.hasPhoto ? '' : '<p class="mut">尚未附單據。入帳後到「我的案件」按該案的「補單據」上傳匯款單或收據。</p>'}`;
     show('vDone');
   } catch (err) { $('#fErr').textContent = err.message; }
-  b.disabled = false; b.textContent = '送出給秘書';
+  b.disabled = false; b.textContent = editId ? '儲存修改' : '送出給秘書';
 });
 $('#dAgain').addEventListener('click', () => openForm('成交', '', ''));
 
 /* ---- 我的案件 ---- */
 const stTag = (lab, st) => (!st || st === '免收' || st === '每月收') ? '' : `<span class="tag ${st === '待入帳' ? 'p' : ''}">${lab}${esc(st)}</span>`;
 function renderList(sel, list) {
-  $(sel).innerHTML = list.length ? list.map(c => `<li><b>${esc(c.addr)}</b>
+  $(sel).innerHTML = list.length ? list.map(c => `<li><b>${esc([c.caseName, c.building].filter(Boolean).join('｜') || c.addr)}</b>
+    ${(c.caseName || c.building) ? `<div class="mut" style="font-size:14px;margin:2px 0 4px">${esc(c.addr)}</div>` : '<div style="height:4px"></div>'}
     <span class="tag">${esc(c.type)}</span><span class="tag">${esc(c.role)}</span>${stTag('出租方', c.stL)}${stTag('承租方', c.stT)}${stTag('代管費', c.stM)}
     <br><small>${esc(c.id)}｜${esc(c.date)}｜服務費 ${money(c.fee)}｜單據 ${Number(c.docs || 0)} 張</small>
-    ${sel === '#mList' ? `<br><button type="button" class="mini" data-att="${esc(c.id)}" data-addr="${esc(c.addr)}">＋補單據</button>` : ''}</li>`).join('') : '<li><small>這個月還沒有案件</small></li>';
+    ${sel === '#mList' ? `<br><button type="button" class="mini" data-att="${esc(c.id)}" data-addr="${esc(c.addr)}">＋補單據</button>${c.editable ? ` <button type="button" class="mini" data-edit="${esc(c.id)}">✏️ 修改</button>` : ''}` : ''}</li>`).join('') : '<li><small>這個月還沒有案件</small></li>';
 }
 async function openMine(m) {
   show('vLoad'); $('#loadMsg').textContent = '讀取案件…';
@@ -495,6 +530,7 @@ async function openMine(m) {
 /* ---- 補單據 ---- */
 let aId = '', aMonth = '';
 $('#mList').addEventListener('click', e => {
+  const ed = e.target.closest('[data-edit]'); if (ed) { openEdit(ed.dataset.edit); return; }
   const b = e.target.closest('[data-att]'); if (!b) return;
   aId = b.dataset.att; aMonth = ($('#mTabs .on') || {}).dataset?.m || ym(new Date());
   $('#aCase').textContent = aId; $('#aAddr').textContent = b.dataset.addr;
