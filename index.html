@@ -199,7 +199,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
     <div class="chips" data-name="docs">
       <label><input type="checkbox" value="現況資料夾">現況資料夾</label><label><input type="checkbox" value="現況照片">現況照片</label><label><input type="checkbox" value="照片連結">照片連結</label><label><input type="checkbox" value="雙方證件">雙方證件</label><label><input type="checkbox" value="合約書電子檔">合約書電子檔</label><label><input type="checkbox" value="紀錄單電子檔">紀錄單電子檔</label><label><input type="checkbox" value="水電瓦斯單電子檔">水電瓦斯單電子檔</label>
     </div>
-    <label style="margin-top:12px">匯款單／收據照片<input id="photo" type="file" accept="image/*"></label>
+    <label style="margin-top:12px">收款證明照片（匯款單，或現金點鈔機＋信封）<input id="photo" type="file" accept="image/*"></label>
     <label>備註<textarea id="note" rows="2"></textarea></label>
   </div>
 
@@ -233,11 +233,12 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
   <div class="sec">
     <div class="lb">單據種類</div>
     <div class="seg wrap" id="aKind">
-      <button type="button" data-v="出租方匯款單">出租方匯款單</button><button type="button" data-v="承租方匯款單">承租方匯款單</button><button type="button" data-v="代管費匯款單">代管費匯款單</button><button type="button" data-v="水電瓦斯收據">水電瓦斯收據</button><button type="button" data-v="合約書">合約書</button><button type="button" data-v="雙方證件">雙方證件</button><button type="button" data-v="現況照片">現況照片</button><button type="button" data-v="其他">其他</button>
+      <button type="button" data-v="出租方收款證明">出租方收款證明</button><button type="button" data-v="承租方收款證明">承租方收款證明</button><button type="button" data-v="代管費收款證明">代管費收款證明</button><button type="button" data-v="水電瓦斯收據">水電瓦斯收據</button><button type="button" data-v="合約書">合約書</button><button type="button" data-v="雙方證件">雙方證件</button><button type="button" data-v="現況照片">現況照片</button><button type="button" data-v="其他">其他</button>
     </div>
+    <p class="mut" style="font-size:13px;margin:8px 0 0">收款證明：匯款請拍匯款單；<b>現金</b>請拍「點鈔機金額＋信封」，信封寫明物件、地址、金額、收款人、日期，再放保險箱。</p>
     <label style="margin-top:12px">照片（可一次選多張，最多 6 張）<input id="aFiles" type="file" accept="image/*" multiple></label>
     <div class="mut" id="aCount"></div>
-    <label style="margin-top:12px">備註（選填）<input id="aNote" placeholder="例：12 月電費、末五碼 12345"></label>
+    <label style="margin-top:12px">備註（選填）<input id="aNote" placeholder="例：現金 25,000 已放保險箱／末五碼 12345／12 月電費"></label>
   </div>
   <div class="err" id="aErr"></div>
   <button class="btn" id="aGo">上傳給秘書</button>
@@ -499,7 +500,7 @@ $('#form').addEventListener('submit', async e => {
       <div class="row"><span>出租方 (A)</span><b>${side('A', d.feeL, d.dueL)}</b></div>
       ${d.type === '代管' ? `<div class="row"><span>代管費</span><b>${d.mgmtMode === '一次收足' ? '一次收足 ' + money(d.mgmtTotal) + '（' + esc(d.dueM) + '）' : '每月 ' + money(d.mgmtFee)}</b></div>` : `<div class="row"><span>承租方 (B)</span><b>${side('B', d.feeT, d.dueT)}</b></div>`}
       ${d.signDate ? '<p class="mut">記得在簽約後 28 天內把實價登錄資料交給秘書。</p>' : ''}
-      ${r.hasPhoto ? '' : '<p class="mut">尚未附單據。入帳後到「我的案件」按該案的「補單據」上傳匯款單或收據。</p>'}`;
+      ${r.hasPhoto ? '' : '<p class="mut">尚未附單據。收款後到「我的案件」按「補單據」上傳收款證明（匯款單，或現金點鈔機＋信封照片）。</p>'}`;
     show('vDone');
   } catch (err) { $('#fErr').textContent = err.message; }
   b.disabled = false; b.textContent = editId ? '儲存修改' : '送出給秘書';
