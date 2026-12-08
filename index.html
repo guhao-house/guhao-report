@@ -6,7 +6,7 @@
 <title>固豪成交回報</title>
 <script>
   /* ===== 部署前只需要改這兩行 ===== */
-  const LIFF_ID = '2013007121-NkCpIgzx';
+  const LIFF_ID = '2013007121-NkCplgzx';
   const API_URL = 'https://script.google.com/macros/s/AKfycbz2sjl8nxVr0KVKZ14aZE07YXjItLHlp8EfuGH53nOjj5D0T7LjuWI1m7qfpk4-Pb7j/exec';
 </script>
 <style>
@@ -109,6 +109,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
 
   <div class="sec">
     <h3><i>3</i>物件</h3>
+    <label>物件編號（選填，查物件總表，例 GH-0123）<input id="objId" placeholder="GH-0123" autocapitalize="characters"></label>
     <div class="two">
       <label>委託案名<input id="caseName"></label>
       <label>委託樓名<input id="building"></label>
@@ -431,7 +432,7 @@ async function shrink(file) {
   return { type: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.8).split(',')[1] };
 }
 
-const IDS = ['dev','mkt','dealDate','signDate','handoverDate','caseName','building','district','addr','start','end','mgmtMonths','rent','mgmtPct',
+const IDS = ['dev','mkt','dealDate','signDate','handoverDate','objId','caseName','building','district','addr','start','end','mgmtMonths','rent','mgmtPct',
   'feeL','acctL','dueL','feeT','acctT','dueT','mgmtFee','mgmtDay','mgmtTotal','dueM','acctM','introPct','introFee','discReason','discAmt',
   'nameL','telL','taxL','agentL','agentTelL','invAddrL','invAmtL','contactL','contactTelL',
   'nameT','telT','taxT','agentT','agentTelT','invAddrT','invAmtT','contactT','contactTelT','coopName','coopTel','coopFirm','note'];
@@ -442,6 +443,7 @@ function collect() {
   IDS.forEach(id => d[id] = $('#' + id).value.trim());
   SEGS.forEach(n => d[n] = segVal(n));
   d.rentIncl = chips('rentIncl'); d.docs = chips('docs');
+  d.objId = d.objId.toUpperCase().replace(/\s/g, '').replace(/^GH(\d)/, 'GH-$1');
   if (d.type === '代管') { d.feeT = d.feeT || '0'; if (d.mgmtMode === '一次收足') d.mgmtDay = ''; else { d.mgmtTotal = ''; d.dueM = ''; } }
   else { d.mgmtMode = ''; d.mgmtDay = d.mgmtTotal = d.dueM = ''; }
   if (!d.invAmtL && d.feeL) d.invAmtL = d.feeL;
