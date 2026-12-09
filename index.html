@@ -84,6 +84,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
 <section class="v" id="vForm">
   <h2 id="fTitle">物件成交紀錄單</h2>
   <div class="note">資料需完整填寫並備齊相關文件，資料不齊全或案件有爭議，將不列入業績計算。</div>
+  <div class="sec" id="draftBar" style="display:none;border:1px solid var(--g);background:#effaf2"></div>
   <form id="form" novalidate>
 
   <div class="sec">
@@ -419,7 +420,7 @@ async function openEdit(id) {
     const r = await api('get', { id });
     if (!r.editable) throw new Error(`這件已「${r.status}」，不能再修改，請找秘書`);
     const d = r.data;
-    openForm(d.type || '成交', '', '');
+    openForm(d.type || '成交', '', '', true);
     IDS.forEach(k => { if (d[k] !== undefined && $('#' + k)) $('#' + k).value = d[k]; });
     SEGS.forEach(k => { if (d[k]) $$(`.seg[data-name="${k}"] button`).forEach(b => b.classList.toggle('on', b.dataset.v === d[k])); });
     ['rentIncl', 'docs'].forEach(k => { const v = String(d[k] || '').split(','); $$(`.chips[data-name="${k}"] input`).forEach(i => i.checked = v.includes(i.value)); });
@@ -427,7 +428,54 @@ async function openEdit(id) {
     setEditMode(r.id); refresh();
   } catch (e) { fail(e.message); }
 }
-function openForm(type, addr, district) {
+/* ---- 草稿：填到一半被電話打斷，回來自動帶回 ---- */
+const DRAFT_KEY = 'gh_draft_v1';
+const lsGet = () => { try { const x = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); return x && Date.now() - x.at < 7 * 864e5 ? x : null; } catch (e) { return null; } };
+const lsDel = () => { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} };
+let draftTimer = 0;
+function saveDraft() {
+  if (!$('#vForm').classList.contains('on')) return;
+  const v = {}; IDS.forEach(id => v[id] = $('#' + id).value);
+  const sg = {}; SEGS.forEach(n => sg[n] = segVal(n));
+  const ck = { rentIncl: chips('rentIncl'), docs: chips('docs') };
+  if (!['addr', 'caseName', 'building', 'rent', 'nameL', 'nameT', 'feeL', 'feeT', 'note'].some(k => String(v[k] || '').trim())) return;
+  try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), editId, v, sg, ck })); } catch (e) {}
+}
+const queueDraft = () => { clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 400); };
+$('#form').addEventListener('input', queueDraft);
+$('#form').addEventListener('change', queueDraft);
+$('#form').addEventListener('click', e => { if (e.target.closest('.seg button')) setTimeout(queueDraft, 0); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveDraft(); });
+window.addEventListener('pagehide', saveDraft);
+const hm = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+function applyDraft(x) {
+  IDS.forEach(k => { if (x.v[k] !== undefined && $('#' + k)) $('#' + k).value = x.v[k]; });
+  SEGS.forEach(k => { if (x.sg[k]) $$(`.seg[data-name="${k}"] button`).forEach(b => b.classList.toggle('on', b.dataset.v === x.sg[k])); });
+  ['rentIncl', 'docs'].forEach(k => { const v = String(x.ck[k] || '').split(','); $$(`.chips[data-name="${k}"] input`).forEach(i => i.checked = v.includes(i.value)); });
+  mgmtTouched = true; totalTouched = true;
+  setEditMode(x.editId || ''); refresh();
+  draftBar(`✅ 已帶回 ${hm(x.at)} 沒送完的資料${x.editId ? `（修改 ${esc(x.editId)}）` : ''}，接著填就好。<br><small class="mut">照片要重新選一次。</small>`,
+    '<button type="button" class="mini" id="dClear">清空重填</button>');
+}
+function draftBar(html, btns) {
+  const b = $('#draftBar'); b.style.display = html ? '' : 'none';
+  b.innerHTML = html ? `<div>${html}</div><div style="margin-top:6px">${btns}</div>` : '';
+}
+$('#draftBar').addEventListener('click', e => {
+  if (e.target.id === 'dClear') { lsDel(); openForm(segVal('type'), '', '', true); }
+  if (e.target.id === 'dLoad') { const x = lsGet(); if (x) applyDraft(x); }
+  if (e.target.id === 'dDrop') { lsDel(); draftBar(''); }
+});
+function offerDraft(type) {
+  const x = lsGet(); if (!x) return;
+  const t = (x.sg && x.sg.type) || '成交';
+  if (!type || t === type) { applyDraft(x); return; }
+  const what = [x.v.caseName, (x.v.district || '') + (x.v.addr || '')].filter(s => s.trim()).join('｜') || t;
+  draftBar(`📝 有一份 ${hm(x.at)} 沒送出的「${esc(t)}」：${esc(what)}`,
+    '<button type="button" class="mini" id="dLoad">帶回來接著填</button> <button type="button" class="mini" id="dDrop">刪掉</button>');
+}
+
+function openForm(type, addr, district, noDraft) {
   $('#form').reset(); mgmtTouched = false; totalTouched = false; setEditMode('');
   $$('.seg').forEach(s => { const first = s.querySelector('button'); s.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === first)); });
   if (['成交', '續約', '代管', '違約'].includes(type)) setSeg('type', type);
@@ -437,7 +485,9 @@ function openForm(type, addr, district) {
   $('#mgmtPct').value = 10;
   if (me) $('#dev').value = (me.staff || []).includes(me.name) ? me.name : '';
   $('#fErr').textContent = '';
+  draftBar('');
   refresh(); show('vForm');
+  if (!noDraft && !addr) offerDraft(type);
 }
 
 async function shrink(file) {
@@ -500,7 +550,7 @@ $('#form').addEventListener('submit', async e => {
       $('#dCard').innerHTML = `<div class="row"><span>案件編號</span><b>${esc(r.id)}</b></div>
         <p class="mut">${r.changed ? `已修改 ${r.changed} 個欄位，秘書會收到通知。` : '沒有任何欄位變動。'}</p>`;
       $('#vDone h2').textContent = '已儲存修改';
-      setEditMode(''); show('vDone');
+      lsDel(); setEditMode(''); show('vDone');
     } catch (err) { $('#fErr').textContent = err.message; }
     b.disabled = false; b.textContent = editId ? '儲存修改' : '送出給秘書';
     return;
@@ -510,6 +560,7 @@ $('#form').addEventListener('submit', async e => {
     const f = $('#photo').files[0];
     if (f) d.photo = await shrink(f);
     const r = await api('submit', { data: d });
+    lsDel();
     const side = (lab, fee, due) => Number(fee) > 0 ? `${money(fee)}（${esc(due)}）` : '免收';
     $('#dCard').innerHTML = `<div class="row"><span>案件編號</span><b>${esc(r.id)}</b></div>
       <div class="row"><span>類型</span><b>${esc(d.type)}</b></div>
