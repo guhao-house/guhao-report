@@ -103,7 +103,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
     <label>成交日＊ <small>決定算哪個月的業績</small><input id="dealDate" type="date"></label>
     <div class="two">
       <label>簽約日<input id="signDate" type="date"></label>
-      <label>完成點交日<input id="handoverDate" type="date"></label>
+      <label class="no-renew">完成點交日<input id="handoverDate" type="date"></label>
     </div>
     <div class="note">實價登錄：需於簽約完成 28 天內先送給秘書作實價登錄，逾時產生罰款需歸責致使延遲者。</div>
   </div>
@@ -330,6 +330,7 @@ function refresh() {
   $$('.hide-mgmt').forEach(x => x.classList.toggle('hide', mg));
   $$('.req-fee').forEach(x => x.classList.toggle('hide', !must));
   $$('.req-T').forEach(x => x.classList.toggle('hide', !must));
+  $$('.no-renew').forEach(x => x.classList.toggle('hide', t === '續約'));
   $('.lbl-period').textContent = mg ? '代管期間起' : '租期起';
   $('.lbl-period-end').textContent = mg ? '代管期間迄' : '租期迄';
   $('#fTitle').textContent = (editId ? `修改 ${editId}・` : '') + { 成交: '回報成交', 續約: '回報續約', 代管: '回報代管', 違約: '回報違約' }[t];
@@ -509,6 +510,7 @@ function collect() {
   IDS.forEach(id => d[id] = $('#' + id).value.trim());
   SEGS.forEach(n => d[n] = segVal(n));
   d.rentIncl = chips('rentIncl'); d.docs = chips('docs');
+  if (d.type === '續約') d.handoverDate = '';
   d.objId = d.objId.toUpperCase().replace(/\s/g, '').replace(/^GH(\d)/, 'GH-$1');
   if (d.type === '代管') { d.feeT = d.feeT || '0'; if (d.mgmtMode === '一次收足') d.mgmtDay = ''; else { d.mgmtTotal = ''; d.dueM = ''; } }
   else { d.mgmtMode = ''; d.mgmtDay = d.mgmtTotal = d.dueM = ''; }
