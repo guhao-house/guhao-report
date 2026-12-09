@@ -6,7 +6,7 @@
 <title>固豪成交回報</title>
 <script>
   /* ===== 部署前只需要改這兩行 ===== */
-const LIFF_ID = '2013007121-NkCpIgzx';
+  const LIFF_ID = '2013007121-NkCpIgzx';
   const API_URL = 'https://script.google.com/macros/s/AKfycbz2sjl8nxVr0KVKZ14aZE07YXjItLHlp8EfuGH53nOjj5D0T7LjuWI1m7qfpk4-Pb7j/exec';
 </script>
 <style>
@@ -246,6 +246,21 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
   <button class="btn alt" id="aBack">返回我的案件</button>
 </section>
 
+<section class="v" id="vWd">
+  <h2>退斡旋</h2>
+  <div class="sec"><b id="wCase"></b><div class="mut" id="wAddr"></div></div>
+  <div class="sec">
+    <div class="lb">斡旋金怎麼處理？＊</div>
+    <div class="seg wrap" id="wMode"><button type="button" data-v="退還">全額退還（斡旋沒成立）</button><button type="button" data-v="沒收">沒收（承租方反悔，轉違約）</button></div>
+    <label style="margin-top:12px">退斡旋原因＊<textarea id="wReason" rows="3" placeholder="例：房東不同意租金，12/10 斡旋金 25,000 已退還承租方"></textarea></label>
+    <p class="mut" style="font-size:13px;margin:8px 0 0">送出後這件會改成「作廢」，不算業績，也不能再修改。已經有款項入帳的，會改由秘書處理退款。</p>
+  </div>
+  <div class="err" id="wErr"></div>
+  <button class="btn" id="wGo">確定退斡旋</button>
+  <button class="btn alt" id="wBack">返回我的案件</button>
+  <div id="wDone" style="display:none"></div>
+</section>
+
 <section class="v" id="vConf">
   <h2 id="cTitle">月結確認</h2>
   <p class="mut">以下是系統裡您這個月參與（開發或行銷）的案件。有成交、續約、代管不在清單上，請按「要補件」說明，並回報那一件。</p>
@@ -348,6 +363,7 @@ function fakeApi(action, extra) {
   if (action === 'me' || action === 'bind') return { ok: true, bound: true, name: '王崇宇', role: '管理者', staff };
   if (action === 'submit') return { ok: true, id: 'GH2612-002（預覽）', feeL: extra.data.feeL, feeT: extra.data.feeT, hasPhoto: !!extra.data.photo };
   if (action === 'mine') return { ok: true, month: extra.month, list: [{ id: 'GH2612-001', type: '成交', addr: '左營區博愛二路322號7樓之15', fee: 37500, stL: '待入帳', stT: '已入帳', date: '2026-12-05', role: '開發', docs: 0, caseName: '築硯', building: '築硯A棟', editable: true }], confirmed: null };
+  if (action === 'withdraw') return { ok: true, id: extra.id, voided: true, mode: extra.mode, district: '左營區', addr: '博愛二路322號7樓之15' };
   if (action === 'get') return { ok: true, id: extra.id, status: '進行中', editable: true, data: { type: '成交', clientType: '自然人', dev: '王崇宇', mkt: '陳琬尹', dealDate: '2026-12-05', caseName: '築硯', building: '築硯A棟', district: '左營區', addr: '博愛二路322號7樓之15', rent: '25000', feeL: '25000', payL: '匯款', dueL: '2026-12-10', feeT: '12500', payT: '現金', dueT: '2026-12-10', nameL: '林房東', nameT: '陳房客', invL: '紙本', rentIncl: '管理費,網路', docs: '現況照片' } };
   if (action === 'update') return { ok: true, id: extra.id, changed: 2 };
   if (action === 'attach') return { ok: true, count: extra.files.length };
@@ -516,7 +532,7 @@ function renderList(sel, list) {
     ${(c.caseName || c.building) ? `<div class="mut" style="font-size:14px;margin:2px 0 4px">${esc(c.addr)}</div>` : '<div style="height:4px"></div>'}
     <span class="tag">${esc(c.type)}</span><span class="tag">${esc(c.role)}</span>${stTag('出租方', c.stL)}${stTag('承租方', c.stT)}${stTag('代管費', c.stM)}
     <br><small>${esc(c.id)}｜${esc(c.date)}｜服務費 ${money(c.fee)}｜單據 ${Number(c.docs || 0)} 張</small>
-    ${sel === '#mList' ? `<br><button type="button" class="mini" data-att="${esc(c.id)}" data-addr="${esc(c.addr)}">＋補單據</button>${c.editable ? ` <button type="button" class="mini" data-edit="${esc(c.id)}">✏️ 修改</button>` : ''}` : ''}</li>`).join('') : '<li><small>這個月還沒有案件</small></li>';
+    ${sel === '#mList' ? `<br><button type="button" class="mini" data-att="${esc(c.id)}" data-addr="${esc(c.addr)}">＋補單據</button>${c.editable ? ` <button type="button" class="mini" data-edit="${esc(c.id)}">✏️ 修改</button> <button type="button" class="mini" style="color:#b3261e;border-color:#b3261e" data-wd="${esc(c.id)}" data-addr="${esc(c.addr)}" data-name="${esc([c.caseName, c.building].filter(Boolean).join('｜'))}">↩︎ 退斡旋</button>` : ''}` : ''}</li>`).join('') : '<li><small>這個月還沒有案件</small></li>';
 }
 async function openMine(m) {
   show('vLoad'); $('#loadMsg').textContent = '讀取案件…';
@@ -530,10 +546,41 @@ async function openMine(m) {
     show('vMine');
   } catch (e) { fail(e.message); }
 }
+/* ---- 退斡旋 ---- */
+let wId = '', wMonth = '';
+function openWd(b) {
+  wId = b.dataset.wd; wMonth = ($('#mTabs .on') || {}).dataset?.m || ym(new Date());
+  $('#wCase').textContent = wId + (b.dataset.name ? '｜' + b.dataset.name : ''); $('#wAddr').textContent = b.dataset.addr;
+  $$('#wMode button').forEach(x => x.classList.remove('on'));
+  $('#wReason').value = ''; $('#wErr').textContent = ''; $('#wDone').style.display = 'none';
+  $('#wGo').style.display = ''; $('#wGo').disabled = false; $('#wGo').textContent = '確定退斡旋';
+  show('vWd');
+}
+$('#wMode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('#wMode button').forEach(x => x.classList.toggle('on', x === b)); $('#wErr').textContent = ''; });
+$('#wBack').addEventListener('click', () => openMine(wMonth));
+$('#wGo').addEventListener('click', async () => {
+  const mode = ($('#wMode .on') || {}).dataset?.v, reason = $('#wReason').value.trim();
+  if (!mode) { $('#wErr').textContent = '請選擇斡旋金怎麼處理'; return; }
+  if (!reason) { $('#wErr').textContent = '請寫退斡旋原因'; return; }
+  if (!confirm(`確定 ${wId} 退斡旋？送出後不能再修改。`)) return;
+  const b = $('#wGo'); b.disabled = true; b.textContent = '送出中…'; $('#wErr').textContent = '';
+  try {
+    const r = await api('withdraw', { id: wId, mode, reason });
+    b.style.display = 'none';
+    const box = $('#wDone'); box.style.display = '';
+    box.innerHTML = !r.voided
+      ? `<div class="sec"><b>已通知秘書 ✓</b><p class="mut">這件已有${esc((r.paid || []).join('、'))}入帳，請等秘書處理退款後改成作廢。</p></div>`
+      : `<div class="sec"><b>${esc(r.id)} 已作廢 ✓</b><p class="mut">秘書和主管都收到通知了。</p></div>` +
+        (r.mode === '沒收' ? `<p class="mut">斡旋金沒收要算收入，請再送一筆「違約」：</p><button type="button" class="btn" id="wViol">填違約單</button>` : '');
+    const v = $('#wViol'); if (v) v.addEventListener('click', () => openForm('違約', r.addr, r.district));
+  } catch (err) { $('#wErr').textContent = err.message; b.disabled = false; b.textContent = '確定退斡旋'; }
+});
+
 /* ---- 補單據 ---- */
 let aId = '', aMonth = '';
 $('#mList').addEventListener('click', e => {
   const ed = e.target.closest('[data-edit]'); if (ed) { openEdit(ed.dataset.edit); return; }
+  const wd = e.target.closest('[data-wd]'); if (wd) { openWd(wd); return; }
   const b = e.target.closest('[data-att]'); if (!b) return;
   aId = b.dataset.att; aMonth = ($('#mTabs .on') || {}).dataset?.m || ym(new Date());
   $('#aCase').textContent = aId; $('#aAddr').textContent = b.dataset.addr;
