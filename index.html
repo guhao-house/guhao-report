@@ -262,6 +262,17 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
   <div id="wDone" style="display:none"></div>
 </section>
 
+<section class="v" id="vCC">
+  <h2 id="ccTitle">物件成交紀錄單</h2>
+  <p class="mut" style="font-size:13px">電腦：按「列印」直接印。手機：按「下載 PDF」後用 PDF 開啟再列印或轉傳。</p>
+  <button class="btn" id="ccPrint">🖨 列印</button>
+  <a class="btn alt" id="ccPdf" style="display:block;text-align:center;text-decoration:none;margin-top:8px" download>下載 PDF</a>
+  <div style="margin-top:12px;border:1px solid var(--line);border-radius:12px;overflow:auto;background:#fff">
+    <iframe id="ccFrame" title="成交紀錄單預覽" style="width:794px;height:1123px;border:0;transform-origin:0 0"></iframe>
+  </div>
+  <button class="btn alt" id="ccBack" style="margin-top:12px">返回我的案件</button>
+</section>
+
 <section class="v" id="vConf">
   <h2 id="cTitle">月結確認</h2>
   <p class="mut">以下是系統裡您這個月參與（開發或行銷）的案件。有成交、續約、代管不在清單上，請按「要補件」說明，並回報那一件。</p>
@@ -373,7 +384,8 @@ function fakeApi(action, extra) {
   const staff = ['王崇宇', '陳琬尹', '翁子涵', '陳昱臻', '林郁嘉', '楊佳華'];
   if (action === 'me' || action === 'bind') return { ok: true, bound: true, name: '王崇宇', role: '管理者', staff };
   if (action === 'submit') return { ok: true, id: 'GH2612-002（預覽）', feeL: extra.data.feeL, feeT: extra.data.feeT, hasPhoto: !!extra.data.photo };
-  if (action === 'mine') return { ok: true, month: extra.month, list: [{ id: 'GH2612-001', type: '成交', addr: '左營區博愛二路322號7樓之15', fee: 37500, stL: '待入帳', stT: '已入帳', date: '2026-12-05', role: '開發', docs: 0, caseName: '築硯', building: '築硯A棟', editable: true }], confirmed: null };
+  if (action === 'mine') return { ok: true, month: extra.month, list: [{ id: 'GH2612-001', type: '成交', addr: '左營區博愛二路322號7樓之15', fee: 37500, stL: '已入帳', stT: '已入帳', date: '2026-12-05', role: '開發', docs: 0, caseName: '築硯', building: '築硯A棟', editable: true, cc: true }], confirmed: null };
+  if (action === 'cc') return { ok: true, id: extra.id, name: extra.id + '_物件成交紀錄單.pdf', pdf: btoa('%PDF-1.4 preview'), html: '<!doctype html><html><body style="font-family:sans-serif;padding:40px"><h1>物件成交紀錄單（預覽）</h1><p>' + extra.id + '</p></body></html>' };
   if (action === 'withdraw') return { ok: true, id: extra.id, voided: true, mode: extra.mode, district: '左營區', addr: '博愛二路322號7樓之15' };
   if (action === 'get') return { ok: true, id: extra.id, status: '進行中', editable: true, data: { type: '成交', clientType: '自然人', dev: '王崇宇', mkt: '陳琬尹', dealDate: '2026-12-05', caseName: '築硯', building: '築硯A棟', district: '左營區', addr: '博愛二路322號7樓之15', rent: '25000', feeL: '25000', payL: '匯款', dueL: '2026-12-10', feeT: '12500', payT: '現金', dueT: '2026-12-10', nameL: '林房東', nameT: '陳房客', invL: '紙本', rentIncl: '管理費,網路', docs: '現況照片' } };
   if (action === 'update') return { ok: true, id: extra.id, changed: 2 };
@@ -408,6 +420,7 @@ function route() {
   const p = new URLSearchParams(location.search);
   const view = p.get('view') || 'form';
   if (view === 'mine') return openMine(ym(new Date()));
+  if (view === 'cc' && p.get('id')) return openCC(p.get('id'));
   if (view === 'confirm') return openConfirm(p.get('m') || ym(new Date(new Date().setDate(0))));
   openForm(p.get('type'), p.get('addr') || '', p.get('district') || '');
 }
@@ -597,6 +610,7 @@ function renderList(sel, list) {
     ${(c.caseName || c.building) ? `<div class="mut" style="font-size:14px;margin:2px 0 4px">${esc(c.addr)}</div>` : '<div style="height:4px"></div>'}
     <span class="tag">${esc(c.type)}</span><span class="tag">${esc(c.role)}</span>${stTag('出租方', c.stL)}${stTag('承租方', c.stT)}${stTag('代管費', c.stM)}
     <br><small>${esc(c.id)}｜${esc(c.date)}｜服務費 ${money(c.fee)}｜單據 ${Number(c.docs || 0)} 張</small>
+    ${sel === '#mList' && c.cc ? `<br><button type="button" class="mini" style="background:var(--g);color:#fff" data-cc="${esc(c.id)}">🖨 列印成交紀錄單</button>` : ''}
     ${sel === '#mList' ? `<br><button type="button" class="mini" data-att="${esc(c.id)}" data-addr="${esc(c.addr)}">＋補單據</button>${c.editable ? ` <button type="button" class="mini" data-edit="${esc(c.id)}">✏️ 修改</button> <button type="button" class="mini" style="color:#b3261e;border-color:#b3261e" data-wd="${esc(c.id)}" data-addr="${esc(c.addr)}" data-name="${esc([c.caseName, c.building].filter(Boolean).join('｜'))}">↩︎ 退斡旋</button>` : ''}` : ''}</li>`).join('') : '<li><small>這個月還沒有案件</small></li>';
 }
 async function openMine(m) {
@@ -611,6 +625,26 @@ async function openMine(m) {
     show('vMine');
   } catch (e) { fail(e.message); }
 }
+/* ---- 列印成交紀錄單 ---- */
+let ccUrl = '';
+async function openCC(id) {
+  show('vLoad'); $('#loadMsg').textContent = '產生成交紀錄單…';
+  try {
+    const r = await api('cc', { id });
+    $('#ccTitle').textContent = `${r.id} 物件成交紀錄單`;
+    if (ccUrl) URL.revokeObjectURL(ccUrl);
+    const bin = atob(r.pdf), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    ccUrl = URL.createObjectURL(new Blob([u8], { type: 'application/pdf' }));
+    const a = $('#ccPdf'); a.href = ccUrl; a.download = r.name;
+    const f = $('#ccFrame'); f.srcdoc = r.html;
+    show('vCC');
+    const box = f.parentElement, k = Math.min(1, (box.clientWidth - 2) / 794);
+    f.style.transform = `scale(${k})`; box.style.height = Math.ceil(1123 * k) + 'px';
+  } catch (e) { fail(e.message); }
+}
+$('#ccPrint').addEventListener('click', () => { try { $('#ccFrame').contentWindow.focus(); $('#ccFrame').contentWindow.print(); } catch (e) { $('#ccPdf').click(); } });
+$('#ccBack').addEventListener('click', () => openMine(ym(new Date())));
+
 /* ---- 退斡旋 ---- */
 let wId = '', wMonth = '';
 function openWd(b) {
@@ -646,6 +680,7 @@ let aId = '', aMonth = '';
 $('#mList').addEventListener('click', e => {
   const ed = e.target.closest('[data-edit]'); if (ed) { openEdit(ed.dataset.edit); return; }
   const wd = e.target.closest('[data-wd]'); if (wd) { openWd(wd); return; }
+  const cc = e.target.closest('[data-cc]'); if (cc) { openCC(cc.dataset.cc); return; }
   const b = e.target.closest('[data-att]'); if (!b) return;
   aId = b.dataset.att; aMonth = ($('#mTabs .on') || {}).dataset?.m || ym(new Date());
   $('#aCase').textContent = aId; $('#aAddr').textContent = b.dataset.addr;
