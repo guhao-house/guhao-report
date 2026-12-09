@@ -353,10 +353,19 @@ $('#mgmtFee').addEventListener('input', () => mgmtTouched = true);
 }));
 
 /* ---- API ---- */
+function relogin() {
+  try { sessionStorage.setItem('gh_relogin', String(Date.now())); } catch (e) {}
+  try { liff.logout(); } catch (e) {}
+  liff.login({ redirectUri: location.href });
+}
 async function api(action, extra = {}) {
   if (PREVIEW) return fakeApi(action, extra);
   const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action, idToken, ...extra }) });
   const j = await r.json();
+  if (!j.ok && /登入已過期/.test(j.error || '')) {
+    let last = 0; try { last = Number(sessionStorage.getItem('gh_relogin') || 0); } catch (e) {}
+    if (Date.now() - last > 60000) { if (action === 'submit' || action === 'update') saveDraft(); relogin(); return new Promise(() => {}); }
+  }
   if (!j.ok) throw new Error(j.error || '伺服器錯誤');
   return j;
 }
@@ -377,6 +386,9 @@ async function start() {
     if (!PREVIEW) {
       await liff.init({ liffId: LIFF_ID });
       if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+      // 電腦瀏覽器會留住舊的登入憑證，過期就自動重新登入
+      const tok = liff.getDecodedIDToken();
+      if (!tok || (tok.exp && tok.exp * 1000 < Date.now() + 60000)) { relogin(); return; }
       idToken = liff.getIDToken();
       if (!idToken) throw new Error('LIFF 未開啟 openid 權限，請通知管理者');
     }
