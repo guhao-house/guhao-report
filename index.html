@@ -198,8 +198,9 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
 
   <div class="sec">
     <h3><i>✓</i>現況建檔</h3>
+    <p class="mut" style="font-size:13px;margin:0 0 4px">勾選已備齊的資料。之後在「補單據」上傳到各資料夾的，列印成交紀錄單時也會自動打勾。</p>
     <div class="chips" data-name="docs">
-      <label><input type="checkbox" value="現況資料夾">現況資料夾</label><label><input type="checkbox" value="現況照片">現況照片</label><label><input type="checkbox" value="照片連結">照片連結</label><label><input type="checkbox" value="雙方證件">雙方證件</label><label><input type="checkbox" value="合約書電子檔">合約書電子檔</label><label><input type="checkbox" value="紀錄單電子檔">紀錄單電子檔</label><label><input type="checkbox" value="水電瓦斯單電子檔">水電瓦斯單電子檔</label>
+      <label><input type="checkbox" value="1.合約">1.合約</label><label><input type="checkbox" value="2.現況照片">2.現況照片</label><label><input type="checkbox" value="3.證件">3.證件</label><label><input type="checkbox" value="4.水電瓦斯">4.水電瓦斯</label><label><input type="checkbox" value="5.退租資料">5.退租資料</label><label><input type="checkbox" value="6.收款資料">6.收款資料</label>
     </div>
     <label style="margin-top:12px">收款證明照片（匯款單，或現金點鈔機＋雙方簽名信封）<input id="photo" type="file" accept="image/*"></label>
     <div class="note red only-cash hide">💵 <b>現金</b>：業務與秘書兩人一起點鈔，信封寫明物件、地址、金額、收款人、日期，<b>業務、秘書都在信封上簽名</b>，兩方確認後才能放入保險箱；拍照要拍到「點鈔機金額＋雙方簽名的信封」。</div>
@@ -475,7 +476,8 @@ async function openEdit(id) {
     openForm(d.type || '成交', '', '', true);
     IDS.forEach(k => { if (d[k] !== undefined && $('#' + k)) $('#' + k).value = d[k]; });
     SEGS.forEach(k => { if (d[k]) $$(`.seg[data-name="${k}"] button`).forEach(b => b.classList.toggle('on', b.dataset.v === d[k])); });
-    ['rentIncl', 'docs'].forEach(k => { const v = String(d[k] || '').split(','); $$(`.chips[data-name="${k}"] input`).forEach(i => i.checked = v.includes(i.value)); });
+    const OLDD = { '合約書電子檔': '1.合約', '現況照片': '2.現況照片', '雙方證件': '3.證件', '水電瓦斯單電子檔': '4.水電瓦斯' };
+    ['rentIncl', 'docs'].forEach(k => { const v = String(d[k] || '').split(',').map(x => k === 'docs' ? (OLDD[x] || x) : x); $$(`.chips[data-name="${k}"] input`).forEach(i => i.checked = v.includes(i.value)); });
     mgmtTouched = true; totalTouched = true;
     setEditMode(r.id); refresh();
   } catch (e) { fail(e.message); }
