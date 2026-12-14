@@ -84,6 +84,8 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
 <section class="v" id="vForm">
   <h2 id="fTitle">物件成交紀錄單</h2>
   <div class="note">資料需完整填寫並備齊相關文件，資料不齊全或案件有爭議，將不列入業績計算。</div>
+  <button type="button" class="btn alt" id="goOffer" style="margin-bottom:10px">💰 只收到斡旋金、還沒成交？按這裡「收斡旋」</button>
+  <div class="sec" id="offerBar" style="display:none;border:1px solid #c99a2e;background:#fff8e6"></div>
   <div class="sec" id="draftBar" style="display:none;border:1px solid var(--g);background:#effaf2"></div>
   <form id="form" novalidate>
 
@@ -229,6 +231,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
   <div class="sec"><div class="mut" id="mSum"></div></div>
   <ul class="list" id="mList"></ul>
   <div class="nav"><button class="btn" data-go="form">回報案件</button></div>
+  <button class="btn alt" id="goOffer2" style="margin-top:8px">💰 收斡旋（還沒成交）</button>
   <button class="btn alt" id="goOut" style="margin-top:8px">🏠 退租上傳（終止契約書、水電瓦斯結算單）</button>
 </section>
 
@@ -312,6 +315,25 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
   <div class="err" id="sErr"></div>
   <button class="btn" id="sGo">儲存</button>
   <button class="btn alt" id="sBack">返回我的案件</button>
+</section>
+
+<section class="v" id="vOffer">
+  <h2>💰 收斡旋</h2>
+  <div class="note">只收到斡旋金、房東還沒同意時用這個。房東同意後，到「我的案件」按「✅ 斡旋成立」補成交資料；沒成就按「↩︎ 退斡旋」。</div>
+  <div class="sec">
+    <div class="two"><label>開發專員<select id="ofDev"></select></label><label>行銷專員<select id="ofMkt"></select></label></div>
+    <div class="two"><label>委託案名<input id="ofCase"></label><label>委託大樓名稱<input id="ofBld"></label></div>
+    <div class="two"><label>行政區＊<select id="ofDist"></select></label><label>物件地址＊<input id="ofAddr" placeholder="博愛二路 322 號 7 樓之 15"></label></div>
+    <div class="two"><label>斡旋金額＊<input id="ofAmt" inputmode="numeric" placeholder="25000"></label><label>收斡旋日期＊<input id="ofDate" type="date"></label></div>
+    <div class="lb">收取方式＊<div class="seg" id="ofPay"><button type="button" data-v="現金">現金</button><button type="button" data-v="匯款">匯款</button><button type="button" data-v="支票">支票</button></div></div>
+    <div class="note red" id="ofCash" style="display:none">💵 現金：請與秘書一起點鈔，雙方在信封簽名確認後才能放入保險箱。</div>
+    <label>斡旋金收據照片<input id="ofPhoto" type="file" accept="image/*"></label>
+    <label>備註<textarea id="ofNote" rows="2" placeholder="例：承租方出價 23,000，等房東回覆"></textarea></label>
+  </div>
+  <div class="err" id="ofErr"></div>
+  <button class="btn" id="ofGo">送出收斡旋</button>
+  <button class="btn alt" id="ofBack">返回</button>
+  <div id="ofDone" style="display:none"></div>
 </section>
 
 <section class="v" id="vWd">
@@ -459,7 +481,7 @@ function fakeApi(action, extra) {
   const staff = ['王崇宇', '陳琬尹', '翁子涵', '陳昱臻', '林郁嘉', '楊佳華'];
   if (action === 'me' || action === 'bind') return { ok: true, bound: true, name: '王崇宇', role: '管理者', staff };
   if (action === 'submit') return { ok: true, id: 'GH2612-002（預覽）', feeL: extra.data.feeL, feeT: extra.data.feeT, hasPhoto: !!extra.data.photo };
-  if (action === 'mine') return { ok: true, month: extra.month, all: !extra.own, list: [{ id: 'GH2612-001', type: '成交', addr: '左營區博愛二路322號7樓之15', fee: 37500, stL: '已入帳', stT: '已入帳', date: '2026-12-05', role: '開發', docs: 0, caseName: '築硯', building: '築硯A棟', editable: true, cc: true, people: '開 王崇宇｜銷 陳琬尹', invDev: 'AB-12345678', folderUrl: 'https://drive.google.com/drive/folders/x' }], confirmed: null };
+  if (action === 'mine') return { ok: true, month: extra.month, all: !extra.own, list: [{ id: 'GH2612-020', type: '成交', addr: '左營區至真路501號7樓之8', building: '星潮', fee: 0, date: '', role: '開發', billed: null, editable: true, docs: 1, offer: { amt: 25000, date: '2026-12-14', pay: '現金' } }, { id: 'GH2612-001', type: '成交', addr: '左營區博愛二路322號7樓之15', fee: 37500, stL: '已入帳', stT: '已入帳', date: '2026-12-05', role: '開發', docs: 0, caseName: '築硯', building: '築硯A棟', editable: true, cc: true, people: '開 王崇宇｜銷 陳琬尹', invDev: 'AB-12345678', folderUrl: 'https://drive.google.com/drive/folders/x' }], confirmed: null };
   if (action === 'outSearch') return { ok: true, scope: extra.older ? 'all' : 'recent', olderCount: extra.older ? 0 : 3, own: true, list: [{ name: '美術大悅-鼓山區美術東二路100號5樓(開王崇宇銷陳琬尹)【現況2025】', id: 'F1', ym: '2025-03', tag: '現況' }, { name: '美術大悅-鼓山區美術東二路100號5樓(開王崇宇銷)【續約2026】', id: 'F2', ym: '2026-03', tag: '續約' }], more: 0 };
   if (action === 'refund') return { ok: true, refund: 19125, pdfUrl: 'https://drive.google.com/' };
   if (action === 'outSubs') return { ok: true, case: { id: 'GH2605-003', type: '續約', fee: 27000, feeLabel: '出租方服務費', start: '2026-05-15', end: '2028-05-14' }, url: 'https://drive.google.com/', subs: [{ name: '1.原合約', url: 'u1', count: 2 }, { name: '2.續約合約', url: 'u2', count: 1 }, { name: '3.退租資料', url: 'u3', count: 0 }, { name: '4.收款資料', url: 'u4', count: 1 }], extra: [], orig: { name: '星潮-左營區至真路501號7樓8(開宇銷葉)【現況2025】', ym: '2025-05', url: 'o', subs: [{ name: '1.合約書', url: 'a', count: 3 }, { name: '2.現況照片', url: 'b', count: 152 }, { name: '3.證件', url: 'c', count: 2 }, { name: '4.水電瓦斯', url: 'd', count: 4 }, { name: '5.退租資料', url: 'e', count: 0 }] }, renews: [{ name: '續約2026', ym: '2026-03', url: 'r', subs: [] }] };
@@ -470,6 +492,7 @@ function fakeApi(action, extra) {
   if (action === 'withdraw') return { ok: true, id: extra.id, voided: true, mode: extra.mode, district: '左營區', addr: '博愛二路322號7樓之15' };
   if (action === 'get') return { ok: true, id: extra.id, status: '進行中', editable: true, data: { type: '成交', clientType: '自然人', dev: '王崇宇', mkt: '陳琬尹', dealDate: '2026-12-05', caseName: '築硯', building: '築硯A棟', district: '左營區', addr: '博愛二路322號7樓之15', rent: '25000', feeL: '25000', payL: '匯款', dueL: '2026-12-10', feeT: '12500', payT: '現金', dueT: '2026-12-10', nameL: '林房東', nameT: '陳房客', invL: '紙本', rentIncl: '管理費,網路', docs: '現況照片' } };
   if (action === 'update') return { ok: true, id: extra.id, changed: 2 };
+  if (action === 'offer') return { ok: true, id: 'GH2612-020' };
   if (action === 'attach') return { ok: true, count: extra.files.length, where: '現況建檔／築硯-左營區…／2.現況照片', folderUrl: 'https://drive.google.com/' };
   return { ok: true };
 }
@@ -504,6 +527,7 @@ function route() {
   if (view === 'cc' && p.get('id')) return openCC(p.get('id'));
   if (view === 'edit' && p.get('id')) return openEdit(p.get('id'));
   if (view === 'out') return openOut();
+  if (view === 'offer') return openOffer();
   if (view === 'confirm') return openConfirm(p.get('m') || ym(new Date(new Date().setDate(0))));
   openForm(p.get('type'), p.get('addr') || '', p.get('district') || '');
 }
@@ -518,8 +542,10 @@ $('#bGo').addEventListener('click', async () => {
 
 /* ---- 表單 ---- */
 let editId = '';
+let offerMode = false;
 function setEditMode(id) {
-  editId = id || '';
+  editId = id || ''; offerMode = false;
+  if ($('#offerBar')) { $('#offerBar').style.display = 'none'; $('#goOffer').style.display = editId ? 'none' : ''; }
   $('#fGo').textContent = editId ? '儲存修改' : '送出給秘書';
   const pl = $('#photo').closest('label'); if (pl) pl.classList.toggle('hide', !!editId);
 }
@@ -536,6 +562,12 @@ async function openEdit(id) {
     ['rentIncl', 'docs'].forEach(k => { const v = String(d[k] || '').split(',').map(x => k === 'docs' ? (OLDD[x] || x) : x); $$(`.chips[data-name="${k}"] input`).forEach(i => i.checked = v.includes(i.value)); });
     mgmtTouched = true; totalTouched = true;
     setEditMode(r.id); refresh();
+    offerMode = !!r.offer;
+    if (r.offer) {
+      if (!$('#dealDate').value) $('#dealDate').value = ymd(new Date());
+      $('#offerBar').style.display = ''; $('#offerBar').innerHTML = `<b>✅ 斡旋成立：請補完成交資料</b><div class="mut" style="font-size:13px">${esc(r.id)}｜斡旋金 ${money(r.offer.amt)}（${esc(r.offer.pay || '')} ${esc(r.offer.date || '')}）。送出後就是正式成交，斡旋收據會自動放進現況建檔的收款資料夾。</div>`;
+      $('#fGo').textContent = '送出，正式成交'; $('#goOffer').style.display = 'none';
+    }
   } catch (e) { fail(e.message); }
 }
 /* ---- 草稿：填到一半被電話打斷，回來自動帶回 ---- */
@@ -659,8 +691,8 @@ $('#form').addEventListener('submit', async e => {
     try {
       const r = await api('update', { id: editId, data: d });
       $('#dCard').innerHTML = `<div class="row"><span>成交編號</span><b>${esc(r.id)}</b></div>
-        <p class="mut">${r.changed ? `已修改 ${r.changed} 個欄位，秘書會收到通知。` : '沒有任何欄位變動。'}</p>`;
-      $('#vDone h2').textContent = '已儲存修改';
+        <p class="mut">${r.converted ? '斡旋成立，已轉為正式成交，秘書會收到通知。收款後記得到「我的案件」補收款證明。' : r.changed ? `已修改 ${r.changed} 個欄位，秘書會收到通知。` : '沒有任何欄位變動。'}</p>`;
+      $('#vDone h2').textContent = r.converted ? '✅ 斡旋成立' : '已儲存修改';
       lsDel(); setEditMode(''); show('vDone');
     } catch (err) { $('#fErr').textContent = err.message; }
     b.disabled = false; b.textContent = editId ? '儲存修改' : '送出給秘書';
@@ -693,13 +725,13 @@ const stTag = (lab, st) => (!st || st === '免收' || st === '每月收') ? '' :
 function renderList(sel, list) {
   $(sel).innerHTML = list.length ? list.map(c => `<li><b>${esc([c.caseName, c.building].filter(Boolean).join('｜') || c.addr)}</b>
     ${(c.caseName || c.building) ? `<div class="mut" style="font-size:14px;margin:2px 0 4px">${esc(c.addr)}</div>` : '<div style="height:4px"></div>'}
-    <span class="tag">${esc(c.type)}</span><span class="tag">${esc(mineAll && c.people ? c.people : c.role)}</span>${c.pending ? `<span class="tag" style="color:#b3261e;border-color:#b3261e">⏳ 待 ${esc(c.pending)} 補填</span>` : ''}${c.billed === false ? '<span class="tag" style="color:#8a5a00;border-color:#c99a2e">未入帳・尚未計入業績</span>' : ''}${stTag('出租方', c.stL)}${stTag('承租方', c.stT)}${stTag('代管費', c.stM)}
+    <span class="tag">${esc(c.type)}</span><span class="tag">${esc(mineAll && c.people ? c.people : c.role)}</span>${c.pending ? `<span class="tag" style="color:#b3261e;border-color:#b3261e">⏳ 待 ${esc(c.pending)} 補填</span>` : ''}${c.offer ? `<span class="tag" style="color:#8a5a00;border-color:#c99a2e;background:#fff8e6">💰 斡旋中 ${money(c.offer.amt)}（${esc(c.offer.pay)} ${esc(c.offer.date.slice(5))}）</span>` : ''}${c.billed === false ? '<span class="tag" style="color:#8a5a00;border-color:#c99a2e">未入帳・尚未計入業績</span>' : ''}${stTag('出租方', c.stL)}${stTag('承租方', c.stT)}${stTag('代管費', c.stM)}
     <br><small>${esc(c.id)}｜${esc(c.date)}｜服務費 ${money(c.fee)}｜單據 ${Number(c.docs || 0)} 張</small>
     ${sel === '#mList' && c.pending && me && c.pending === me.name && c.editable ? `<br><button type="button" class="mini" style="background:#b3261e;color:#fff;border-color:#b3261e" data-edit="${esc(c.id)}">📝 補填資料</button>` : ''}
     ${sel === '#mList' && c.folderUrl ? `<br><button type="button" class="mini" data-folder="${esc(c.folderUrl)}">📂 雲端資料夾</button> <button type="button" class="mini" data-placed="${esc(c.id)}">✅ 已放好檔案</button>` : ''}
     ${sel === '#mList' && mineAll ? `<br><button type="button" class="mini" data-sec="${esc(c.id)}">🧾 發票／實登${c.invDev || c.invMkt || c.regNo ? ' ✓' : ''}</button>` : ''}
     ${sel === '#mList' && c.cc ? `<br><button type="button" class="mini" style="background:var(--g);color:#fff" data-cc="${esc(c.id)}">🖨 列印成交紀錄單</button>` : ''}
-    ${sel === '#mList' ? `<br><button type="button" class="mini" data-att="${esc(c.id)}" data-addr="${esc(c.addr)}" data-type="${esc(c.type)}">＋補單據</button>${c.editable ? ` <button type="button" class="mini" data-edit="${esc(c.id)}">✏️ 修改</button> <button type="button" class="mini" style="color:#b3261e;border-color:#b3261e" data-wd="${esc(c.id)}" data-addr="${esc(c.addr)}" data-name="${esc([c.caseName, c.building].filter(Boolean).join('｜'))}">↩︎ 退斡旋</button>` : ''}` : ''}</li>`).join('') : '<li><small>這個月還沒有案件</small></li>';
+    ${sel === '#mList' ? `<br><button type="button" class="mini" data-att="${esc(c.id)}" data-addr="${esc(c.addr)}" data-type="${esc(c.type)}">＋補單據</button>${c.offer ? `<br><button type="button" class="mini" style="background:var(--g);color:#fff;border-color:var(--g)" data-edit="${esc(c.id)}">✅ 斡旋成立 → 補成交資料</button>` : ''}${c.editable ? `${c.offer ? '' : ` <button type="button" class="mini" data-edit="${esc(c.id)}">✏️ 修改</button>`} <button type="button" class="mini" style="color:#b3261e;border-color:#b3261e" data-wd="${esc(c.id)}" data-addr="${esc(c.addr)}" data-name="${esc([c.caseName, c.building].filter(Boolean).join('｜'))}">↩︎ 退斡旋</button>` : ''}` : ''}</li>`).join('') : '<li><small>這個月還沒有案件</small></li>';
 }
 let mineAll = false;   // 秘書、管理者看全公司案件
 async function openMine(m) {
@@ -709,10 +741,10 @@ async function openMine(m) {
     const cur = bym(new Date()), now = new Date(+cur.slice(0, 4), +cur.slice(5) - 1, 1), last = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     $('#mTabs').innerHTML = [ym(now), ym(last)].map(x => `<button data-m="${x}" class="${x === m ? 'on' : ''}">${+x.slice(5)} 月</button>`).join('');
     mineAll = !!r.all; mineCache = r.list; renderList('#mList', r.list);
-    const ok = r.list.filter(c => c.billed !== false), wait = r.list.filter(c => c.billed === false);
+    const ok = r.list.filter(c => c.billed === true), wait = r.list.filter(c => c.billed === false), offs = r.list.filter(c => c.offer);
     const sum = ok.reduce((a, c) => a + Number(c.fee || 0), 0), wsum = wait.reduce((a, c) => a + Number(c.fee || 0), 0);
     $('#mSum').innerHTML = `${esc(m)} 業績（已入帳，25 號截止）：${r.all ? '全公司' : ''} ${ok.length} 件，服務費 ${money(sum)}` +
-      (wait.length ? `<br>尚未入帳：${wait.length} 件，服務費 ${money(wsum)}（入帳後才計入）` : '') + (r.confirmed ? `<br>月結：${esc(r.confirmed.result)}（${esc(r.confirmed.at)}）` : '');
+      (wait.length ? `<br>尚未入帳：${wait.length} 件，服務費 ${money(wsum)}（入帳後才計入）` : '') + (offs.length ? `<br>斡旋中：${offs.length} 件，斡旋金 ${money(offs.reduce((a, c) => a + Number(c.offer.amt || 0), 0))}（成立後才算成交）` : '') + (r.confirmed ? `<br>月結：${esc(r.confirmed.result)}（${esc(r.confirmed.at)}）` : '');
     show('vMine');
   } catch (e) { fail(e.message); }
 }
@@ -881,6 +913,40 @@ async function openCC(id) {
 }
 $('#ccPrint').addEventListener('click', () => { try { $('#ccFrame').contentWindow.focus(); $('#ccFrame').contentWindow.print(); } catch (e) { $('#ccPdf').click(); } });
 $('#ccBack').addEventListener('click', () => openMine(bym(new Date())));
+
+/* ---- 收斡旋 ---- */
+$('#ofDist').innerHTML = DISTRICTS.map(d => `<option>${d}</option>`).join('');
+function openOffer() {
+  const opts = '<option value="">（無）</option>' + ((me && me.staff) || []).map(n => `<option>${esc(n)}</option>`).join('');
+  $('#ofDev').innerHTML = opts; $('#ofMkt').innerHTML = opts;
+  if (me && (me.staff || []).includes(me.name)) $('#ofDev').value = me.name;
+  ['#ofCase', '#ofBld', '#ofAddr', '#ofAmt', '#ofNote', '#ofPhoto'].forEach(k => $(k).value = '');
+  $('#ofDate').value = ymd(new Date()); $$('#ofPay button').forEach(x => x.classList.remove('on')); $('#ofCash').style.display = 'none';
+  $('#ofErr').textContent = ''; $('#ofGo').style.display = ''; $('#ofGo').disabled = false; $('#ofDone').style.display = 'none';
+  show('vOffer');
+}
+$('#goOffer').addEventListener('click', openOffer);
+$('#goOffer2').addEventListener('click', openOffer);
+$('#ofBack').addEventListener('click', () => openMine(bym(new Date())));
+$('#ofPay').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('#ofPay button').forEach(x => x.classList.toggle('on', x === b)); $('#ofCash').style.display = b.dataset.v === '現金' ? '' : 'none'; });
+$('#ofGo').addEventListener('click', async () => {
+  const d = { dev: $('#ofDev').value, mkt: $('#ofMkt').value, caseName: $('#ofCase').value.trim(), building: $('#ofBld').value.trim(), district: $('#ofDist').value,
+    addr: $('#ofAddr').value.trim(), amt: $('#ofAmt').value, date: $('#ofDate').value, pay: ($('#ofPay .on') || {}).dataset?.v || '', note: $('#ofNote').value.trim() };
+  const miss = [];
+  if (!d.addr) miss.push('物件地址'); if (!(Number(String(d.amt).replace(/[^\d.]/g, '')) > 0)) miss.push('斡旋金額'); if (!d.date) miss.push('收斡旋日期'); if (!d.pay) miss.push('收取方式');
+  if (!d.dev && !d.mkt) miss.push('開發或行銷專員');
+  if (miss.length) { $('#ofErr').textContent = '請填寫：' + miss.join('、'); return; }
+  if (me && me.role === '業務' && d.dev !== me.name && d.mkt !== me.name) { $('#ofErr').textContent = '開發或行銷專員其中一位必須是你自己'; return; }
+  const b = $('#ofGo'); b.disabled = true; b.textContent = '送出中…'; $('#ofErr').textContent = '';
+  try {
+    const f = $('#ofPhoto').files[0]; if (f) d.photo = await shrink(f);
+    const r = await api('offer', { data: d });
+    b.style.display = 'none'; $('#ofDone').style.display = '';
+    $('#ofDone').innerHTML = `<div class="sec"><b>已送出 ✓ ${esc(r.id)}</b><p class="mut">秘書已收到通知。房東同意後，到「我的案件」按「✅ 斡旋成立」補成交資料；沒成就按「↩︎ 退斡旋」。</p>${d.pay === '現金' ? '<p class="mut" style="color:#b3261e">💵 現金：請與秘書一起點鈔，雙方在信封簽名確認後才能放入保險箱。</p>' : ''}<button type="button" class="btn" id="ofMine">到我的案件</button></div>`;
+    $('#ofMine').onclick = () => openMine(bym(new Date()));
+  } catch (e) { $('#ofErr').textContent = e.message; }
+  b.disabled = false; b.textContent = '送出收斡旋';
+});
 
 /* ---- 退斡旋 ---- */
 let wId = '', wMonth = '';
