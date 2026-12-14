@@ -200,7 +200,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
     <h3><i>✓</i>現況建檔</h3>
     <p class="mut" style="font-size:13px;margin:0 0 4px">勾選已備齊的資料。之後在「補單據」上傳到各資料夾的，列印成交紀錄單時也會自動打勾。</p>
     <div class="chips" data-name="docs">
-      <label><input type="checkbox" value="1.合約">1.合約</label><label><input type="checkbox" value="2.現況照片">2.現況照片</label><label><input type="checkbox" value="3.證件">3.證件</label><label><input type="checkbox" value="4.水電瓦斯">4.水電瓦斯</label><label><input type="checkbox" value="5.退租資料">5.退租資料</label><label><input type="checkbox" value="6.收款資料">6.收款資料</label>
+      <label class="docs-new"><input type="checkbox" value="1.合約">1.合約</label><label class="docs-new"><input type="checkbox" value="2.現況照片">2.現況照片</label><label class="docs-new"><input type="checkbox" value="3.證件">3.證件</label><label class="docs-new"><input type="checkbox" value="4.水電瓦斯">4.水電瓦斯</label><label class="docs-new"><input type="checkbox" value="5.退租資料">5.退租資料</label><label class="docs-new"><input type="checkbox" value="6.收款資料">6.收款資料</label><label class="docs-renew hide"><input type="checkbox" value="1.原合約">1.原合約</label><label class="docs-renew hide"><input type="checkbox" value="2.續約合約">2.續約合約</label><label class="docs-renew hide"><input type="checkbox" value="3.退租資料">3.退租資料</label><label class="docs-renew hide"><input type="checkbox" value="4.收款資料">4.收款資料</label>
     </div>
     <label style="margin-top:12px">收款證明照片（匯款單，或現金點鈔機＋雙方簽名信封）<input id="photo" type="file" accept="image/*"></label>
     <div class="note red only-cash hide">💵 <b>現金</b>：業務與秘書兩人一起點鈔，信封寫明物件、地址、金額、收款人、日期，<b>業務、秘書都在信封上簽名</b>，兩方確認後才能放入保險箱；拍照要拍到「點鈔機金額＋雙方簽名的信封」。</div>
@@ -362,6 +362,8 @@ function refresh() {
   $$('.req-fee').forEach(x => x.classList.toggle('hide', !must));
   $$('.req-T').forEach(x => x.classList.toggle('hide', !must));
   $$('.no-renew').forEach(x => x.classList.toggle('hide', t === '續約'));
+  $$('.docs-new').forEach(x => { x.classList.toggle('hide', t === '續約'); if (t === '續約') x.querySelector('input').checked = false; });
+  $$('.docs-renew').forEach(x => { x.classList.toggle('hide', t !== '續約'); if (t !== '續約') x.querySelector('input').checked = false; });
   $$('.only-cash').forEach(x => x.classList.toggle('hide', ![segVal('payL'), segVal('payT'), mg ? segVal('payM') : ''].includes('現金')));
   const dv = $('#dev').value, mk = $('#mkt').value, split = must && dv && mk && dv !== mk;
   $$('.only-split').forEach(x => x.classList.toggle('hide', !split));
@@ -642,7 +644,7 @@ function renderList(sel, list) {
     ${sel === '#mList' && c.pending && me && c.pending === me.name && c.editable ? `<br><button type="button" class="mini" style="background:#b3261e;color:#fff;border-color:#b3261e" data-edit="${esc(c.id)}">📝 補填資料</button>` : ''}
     ${sel === '#mList' && mineAll ? `<br><button type="button" class="mini" data-sec="${esc(c.id)}">🧾 發票／實登${c.invDev || c.invMkt || c.regNo ? ' ✓' : ''}</button>` : ''}
     ${sel === '#mList' && c.cc ? `<br><button type="button" class="mini" style="background:var(--g);color:#fff" data-cc="${esc(c.id)}">🖨 列印成交紀錄單</button>` : ''}
-    ${sel === '#mList' ? `<br><button type="button" class="mini" data-att="${esc(c.id)}" data-addr="${esc(c.addr)}">＋補單據</button>${c.editable ? ` <button type="button" class="mini" data-edit="${esc(c.id)}">✏️ 修改</button> <button type="button" class="mini" style="color:#b3261e;border-color:#b3261e" data-wd="${esc(c.id)}" data-addr="${esc(c.addr)}" data-name="${esc([c.caseName, c.building].filter(Boolean).join('｜'))}">↩︎ 退斡旋</button>` : ''}` : ''}</li>`).join('') : '<li><small>這個月還沒有案件</small></li>';
+    ${sel === '#mList' ? `<br><button type="button" class="mini" data-att="${esc(c.id)}" data-addr="${esc(c.addr)}" data-type="${esc(c.type)}">＋補單據</button>${c.editable ? ` <button type="button" class="mini" data-edit="${esc(c.id)}">✏️ 修改</button> <button type="button" class="mini" style="color:#b3261e;border-color:#b3261e" data-wd="${esc(c.id)}" data-addr="${esc(c.addr)}" data-name="${esc([c.caseName, c.building].filter(Boolean).join('｜'))}">↩︎ 退斡旋</button>` : ''}` : ''}</li>`).join('') : '<li><small>這個月還沒有案件</small></li>';
 }
 let mineAll = false;   // 秘書、管理者看全公司案件
 async function openMine(m) {
@@ -740,7 +742,11 @@ $('#mList').addEventListener('click', e => {
   const b = e.target.closest('[data-att]'); if (!b) return;
   aId = b.dataset.att; aMonth = ($('#mTabs .on') || {}).dataset?.m || ym(new Date());
   $('#aCase').textContent = aId; $('#aAddr').textContent = b.dataset.addr;
-  $$('#aKind button').forEach(x => x.classList.remove('on'));
+  // 續約案件的資料夾：1.原合約（系統自動複製）、2.續約合約、3.退租資料、4.收款資料
+  const renew = b.dataset.type === '續約';
+  const LBL = renew ? { '合約書': '2.續約合約', '退租資料': '3.退租資料', '出租方收款證明': '4.收款｜出租方', '承租方收款證明': '4.收款｜承租方', '代管費收款證明': '4.收款｜代管費' }
+    : { '合約書': '1.合約書', '現況照片': '2.現況照片', '雙方證件': '3.證件', '水電瓦斯收據': '4.水電瓦斯', '退租資料': '5.退租資料', '出租方收款證明': '6.收款｜出租方', '承租方收款證明': '6.收款｜承租方', '代管費收款證明': '6.收款｜代管費' };
+  $$('#aKind button').forEach(x => { x.classList.remove('on'); if (LBL[x.dataset.v]) x.textContent = LBL[x.dataset.v]; x.style.display = renew && ['現況照片', '雙方證件', '水電瓦斯收據'].includes(x.dataset.v) ? 'none' : ''; });
   $('#aFiles').value = ''; $('#aNote').value = ''; $('#aErr').textContent = ''; $('#aCount').textContent = '';
   $('#aProg').style.display = 'none'; $('#aDone').style.display = 'none'; $('#aGo').style.display = ''; $('#aGo').disabled = false; $('#aGo').textContent = '上傳給秘書';
   show('vAtt');
