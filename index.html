@@ -229,6 +229,54 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
   <div class="sec"><div class="mut" id="mSum"></div></div>
   <ul class="list" id="mList"></ul>
   <div class="nav"><button class="btn" data-go="form">回報案件</button></div>
+  <button class="btn alt" id="goOut" style="margin-top:8px">🏠 退租上傳（終止契約書、水電瓦斯結算單）</button>
+</section>
+
+<section class="v" id="vOut">
+  <h2>🏠 退租上傳</h2>
+  <p class="mut" style="font-size:13px">輸入地址、大樓名稱或案名找物件資料夾。舊物件（系統上線前的）也找得到。</p>
+  <div class="sec">
+    <label>搜尋<input id="oQ" placeholder="例：十全三路2號、美術大悅" autocomplete="off"></label>
+    <button class="btn" id="oFind" style="margin-top:8px">搜尋</button>
+    <ul class="list" id="oList" style="margin-top:8px"></ul>
+  </div>
+  <div class="sec" id="oUp" style="display:none">
+    <b id="oName"></b>
+    <div id="oLinks" style="margin-top:8px"></div>
+    <details id="rfBox" style="margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px">
+      <summary style="font-weight:700">💸 預收服務費／代管費退費試算（提前退租用）</summary>
+      <p class="mut" style="font-size:13px;margin:6px 0">有預收整段合約的服務費或代管費，提前退租要依比例退還屋主。未滿一期以一期計。</p>
+      <label>預收金額 <small id="rfLab"></small><input id="rfFee" inputmode="numeric" placeholder="例：27000"></label>
+      <div class="two">
+        <label>起租日<input id="rfStart" type="date"></label>
+        <label>合約到期日<input id="rfEnd" type="date"></label>
+      </div>
+      <label>退租日<input id="rfLeave" type="date"></label>
+      <div class="sec" id="rfOut" style="margin-top:8px;background:#f6f9f6"></div>
+      <div class="lb" style="margin-top:8px">請款對象（哪家公司付款）＊</div>
+      <div class="seg" id="rfCo"><button type="button" data-v="固豪" class="on">固豪</button><button type="button" data-v="固德豪">固德豪</button><button type="button" data-v="蒔六">蒔六</button></div>
+      <label style="margin-top:8px">請款期限（最晚哪天要匯給屋主）<input id="rfDue" type="date"></label>
+      <label style="margin-top:8px">屋主匯款帳號：存摺封面照片＊<input id="rfPhoto" type="file" accept="image/*"></label>
+      <div class="two">
+        <label>戶名<input id="rfPayName" placeholder="選填" autocomplete="off"></label>
+        <label>銀行／分行<input id="rfPayBank" placeholder="選填" autocomplete="off"></label>
+      </div>
+      <label>帳號<input id="rfPayAcct" inputmode="numeric" placeholder="沒有存摺照片時必填" autocomplete="off"></label>
+      <label>指定備註<input id="rfNote" placeholder="例：屋主同意 12/20 前匯款" autocomplete="off"></label>
+      <div class="err" id="rfErr"></div>
+      <button type="button" class="btn" id="rfGo" style="margin-top:8px">送出退費，產生請款同意書</button>
+      <div id="rfDone" style="display:none;margin-top:8px"></div>
+    </details>
+    <div class="lb" style="margin-top:10px">資料種類＊</div>
+    <div class="seg wrap" id="oKind"><button type="button" data-v="終止契約書">終止契約書</button><button type="button" data-v="水電瓦斯結算單">水電瓦斯結算單</button><button type="button" data-v="點交照片">點交照片</button><button type="button" data-v="其他退租資料">其他</button></div>
+    <label style="margin-top:12px">照片或 PDF（可一次選多個）<input id="oFiles" type="file" accept="image/*,application/pdf" multiple></label>
+    <label style="margin-top:10px">備註<input id="oNote" placeholder="例：12/20 退租點交，押金已退" autocomplete="off"></label>
+    <div class="mut" id="oProg" style="margin-top:8px"></div>
+    <div class="err" id="oErr"></div>
+    <button class="btn" id="oGo" style="margin-top:8px">上傳到「退租資料」</button>
+    <div id="oDone" style="display:none;margin-top:10px"></div>
+  </div>
+  <button class="btn alt" id="oBack">返回我的案件</button>
 </section>
 
 <section class="v" id="vAtt">
@@ -412,6 +460,10 @@ function fakeApi(action, extra) {
   if (action === 'me' || action === 'bind') return { ok: true, bound: true, name: '王崇宇', role: '管理者', staff };
   if (action === 'submit') return { ok: true, id: 'GH2612-002（預覽）', feeL: extra.data.feeL, feeT: extra.data.feeT, hasPhoto: !!extra.data.photo };
   if (action === 'mine') return { ok: true, month: extra.month, all: !extra.own, list: [{ id: 'GH2612-001', type: '成交', addr: '左營區博愛二路322號7樓之15', fee: 37500, stL: '已入帳', stT: '已入帳', date: '2026-12-05', role: '開發', docs: 0, caseName: '築硯', building: '築硯A棟', editable: true, cc: true, people: '開 王崇宇｜銷 陳琬尹', invDev: 'AB-12345678', folderUrl: 'https://drive.google.com/drive/folders/x' }], confirmed: null };
+  if (action === 'outSearch') return { ok: true, list: [{ name: '美術大悅-鼓山區美術東二路100號5樓(開王崇宇銷陳琬尹)【現況2025】', id: 'F1', ym: '2025-03', tag: '現況' }, { name: '美術大悅-鼓山區美術東二路100號5樓(開王崇宇銷)【續約2026】', id: 'F2', ym: '2026-03', tag: '續約' }], more: 0 };
+  if (action === 'refund') return { ok: true, refund: 19125, pdfUrl: 'https://drive.google.com/' };
+  if (action === 'outSubs') return { ok: true, case: { id: 'GH2605-003', type: '續約', fee: 27000, feeLabel: '出租方服務費', start: '2026-05-15', end: '2028-05-14' }, url: 'https://drive.google.com/', subs: [{ name: '1.原合約', url: 'u1', count: 2 }, { name: '2.續約合約', url: 'u2', count: 1 }, { name: '3.退租資料', url: 'u3', count: 0 }, { name: '4.收款資料', url: 'u4', count: 1 }], extra: [{ name: '原本那次的現況照片（2025-03）', url: 'u5', count: 152 }] };
+  if (action === 'outUpload') return { ok: true, total: extra.batch ? extra.batch.total : 1, where: '美術大悅…【續約2026】／3.退租資料', folderUrl: 'https://drive.google.com/' };
   if (action === 'placed') return { ok: true, add: ['2.現況照片 +152（共 152）'] };
   if (action === 'sec') return { ok: true, id: extra.id, changed: 1 };
   if (action === 'cc') return { ok: true, id: extra.id, name: extra.id + '_物件成交紀錄單.pdf', pdf: btoa('%PDF-1.4 preview'), html: '<!doctype html><html><body style="font-family:sans-serif;padding:40px"><h1>物件成交紀錄單（預覽）</h1><p>' + extra.id + '</p></body></html>' };
@@ -451,6 +503,7 @@ function route() {
   if (view === 'mine') return openMine(bym(new Date()));
   if (view === 'cc' && p.get('id')) return openCC(p.get('id'));
   if (view === 'edit' && p.get('id')) return openEdit(p.get('id'));
+  if (view === 'out') return openOut();
   if (view === 'confirm') return openConfirm(p.get('m') || ym(new Date(new Date().setDate(0))));
   openForm(p.get('type'), p.get('addr') || '', p.get('district') || '');
 }
@@ -663,6 +716,105 @@ async function openMine(m) {
     show('vMine');
   } catch (e) { fail(e.message); }
 }
+/* ---- 退租上傳 ---- */
+let oFolder = null;
+function openOut() {
+  oFolder = null; $('#oQ').value = ''; $('#oList').innerHTML = ''; $('#oUp').style.display = 'none'; show('vOut');
+}
+$('#goOut').addEventListener('click', openOut);
+$('#oBack').addEventListener('click', () => openMine(bym(new Date())));
+$('#oFind').addEventListener('click', async () => {
+  const b = $('#oFind'); b.disabled = true; b.textContent = '搜尋中…'; $('#oList').innerHTML = '';
+  try {
+    const r = await api('outSearch', { q: $('#oQ').value });
+    $('#oList').innerHTML = r.list.length ? r.list.map((x, i) => `<li><button type="button" class="mini" style="width:100%;text-align:left;white-space:normal" data-oi="${i}"><b>${esc(x.name)}</b><br><span class="mut">${esc(x.ym || '')} ${esc(x.tag)}</span></button></li>`).join('') + (r.more ? `<li class="mut">還有 ${r.more} 筆，請輸入更完整的地址</li>` : '')
+      : '<li class="mut">找不到，請換個關鍵字（例如只打路名和門牌）</li>';
+    $('#oList').onclick = e => { const t = e.target.closest('[data-oi]'); if (!t) return; oFolder = r.list[+t.dataset.oi];
+      $('#oName').textContent = oFolder.name; $('#oUp').style.display = ''; $('#oDone').style.display = 'none'; $('#oGo').style.display = ''; $('#oGo').disabled = false;
+      $('#oErr').textContent = ''; $('#oProg').textContent = ''; $('#oFiles').value = ''; $$('#oKind button').forEach(x => x.classList.remove('on')); $('#oUp').scrollIntoView();
+      loadLinks(oFolder.id); };
+  } catch (e) { $('#oList').innerHTML = `<li class="err">${esc(e.message)}</li>`; }
+  b.disabled = false; b.textContent = '搜尋';
+});
+// ---- 提前退租退費試算 ----
+const addM = (d, k) => { const x = new Date(d.getFullYear(), d.getMonth() + k, d.getDate()); if (x.getDate() !== d.getDate()) x.setDate(0); return x; };
+const pd = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+function rfCalc() {
+  const fee = Number(String($('#rfFee').value).replace(/[^\d.]/g, '')) || 0, s = pd($('#rfStart').value), e = pd($('#rfEnd').value), l = pd($('#rfLeave').value);
+  if (!fee || !s || !e || !l) { $('#rfOut').innerHTML = '<span class="mut">填好金額與三個日期就會算出應退金額</span>'; return null; }
+  let total = 0; while (addM(s, total) <= e) total++;
+  let used = 0; while (used < total && addM(s, used) <= l) used++;
+  if (!total) { $('#rfOut').textContent = '合約期間有誤'; return null; }
+  const per = fee / total, usedAmt = Math.round(per * used), refund = fee - usedAmt;
+  const ps = Array.from({ length: used }, (_, i) => String(addM(s, i).getMonth() + 1).padStart(2, '0')).join('.');
+  $('#rfOut').innerHTML = `${money(fee)} ÷ ${total} 期 = 每期 <b>${money(Math.round(per * 100) / 100)}</b><br>已使用 ${used} 期（${ps}）＝ ${money(usedAmt)}<br><b style="font-size:18px;color:#b3261e">需返還屋主 ${money(refund)}</b>`;
+  return { fee, total, used, refund };
+}
+['#rfFee', '#rfStart', '#rfEnd', '#rfLeave'].forEach(k => $(k).addEventListener('input', rfCalc));
+$('#rfCo').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('#rfCo button').forEach(x => x.classList.toggle('on', x === b)); });
+$('#rfDone').addEventListener('click', e => { const fo = e.target.closest('[data-folder]'); if (!fo) return; const u = fo.dataset.folder; try { if (!PREVIEW && liff.isInClient()) liff.openWindow({ url: u, external: true }); else window.open(u, '_blank'); } catch (err) { window.open(u, '_blank'); } });
+$('#rfGo').addEventListener('click', async () => {
+  if (!rfCalc()) { $('#rfErr').textContent = '請填好預收金額、起租日、到期日、退租日'; return; }
+  const ph = $('#rfPhoto').files[0];
+  if (!ph && !$('#rfPayAcct').value.trim()) { $('#rfErr').textContent = '請上傳屋主存摺封面，或填寫匯款帳號'; return; }
+  if (!confirm('確定送出退費並產生請款同意書？')) return;
+  const b = $('#rfGo'); b.disabled = true; b.textContent = '產生請款同意書中…'; $('#rfErr').textContent = '';
+  try {
+    const photo = ph ? await shrink(ph) : null;
+    const r = await api('refund', { data: { fee: $('#rfFee').value, start: $('#rfStart').value, end: $('#rfEnd').value, leave: $('#rfLeave').value, note: $('#rfNote').value,
+      name: oFolder ? oFolder.name : '', folderId: oFolder ? oFolder.id : '', id: (oCase || {}).id || '', feeLabel: (oCase || {}).feeLabel || '',
+      company: ($('#rfCo .on') || {}).dataset?.v || '固豪', due: $('#rfDue').value, photo,
+      payName: $('#rfPayName').value, payBank: $('#rfPayBank').value, payAcct: $('#rfPayAcct').value } });
+    b.style.display = 'none';
+    $('#rfDone').style.display = '';
+    $('#rfDone').innerHTML = `<div class="sec"><b>已送出 ✓ 需返還屋主 ${money(r.refund)}</b><p class="mut">請款同意書已產生，秘書會收到下載連結。</p>${r.pdfUrl ? `<button type="button" class="btn alt" data-folder="${esc(r.pdfUrl)}">📄 打開請款同意書</button>` : ''}</div>`;
+  } catch (e) { $('#rfErr').textContent = e.message; b.disabled = false; b.textContent = '送出退費，產生請款同意書'; }
+});
+let oCase = null;
+
+// 選好物件後，列出資料夾連結（退租時比對合約、現況照片用）
+async function loadLinks(id) {
+  const box = $('#oLinks'); box.innerHTML = '<span class="mut">讀取資料夾…</span>';
+  try {
+    const r = await api('outSubs', { folderId: id });
+    oCase = r.case || null;
+    $('#rfFee').value = oCase && oCase.fee ? oCase.fee : ''; $('#rfStart').value = oCase ? oCase.start : ''; $('#rfEnd').value = oCase ? oCase.end : '';
+    $('#rfLeave').value = ymd(new Date()); $('#rfDue').value = ''; $('#rfNote').value = ''; $('#rfErr').textContent = ''; $('#rfGo').disabled = false; $('#rfGo').style.display = ''; $('#rfGo').textContent = '送出退費，產生請款同意書';
+    $('#rfPhoto').value = ''; $('#rfPayName').value = ''; $('#rfPayBank').value = ''; $('#rfPayAcct').value = ''; $('#rfDone').style.display = 'none';
+    $('#rfLab').textContent = oCase ? `（帶入 ${oCase.id} 的${oCase.feeLabel}，可修改）` : '（舊物件請自行填寫）'; rfCalc();
+    const btn = (label, url, n) => `<button type="button" class="mini" style="margin:3px 4px 3px 0" data-folder="${esc(url)}">📂 ${esc(label)}${n !== '' && n != null ? `（${n}）` : ''}</button>`;
+    box.innerHTML = `<div class="mut" style="font-size:13px;margin-bottom:4px">退租時請打開比對合約與現況照片：</div>` + btn('整個資料夾', r.url, '') +
+      r.subs.map(x => btn(x.name, x.url, x.count)).join('') + r.extra.map(x => btn(x.name, x.url, x.count)).join('');
+  } catch (e) { box.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+}
+$('#oLinks').addEventListener('click', e => { const fo = e.target.closest('[data-folder]'); if (!fo) return; const u = fo.dataset.folder; try { if (!PREVIEW && liff.isInClient()) liff.openWindow({ url: u, external: true }); else window.open(u, '_blank'); } catch (err) { window.open(u, '_blank'); } });
+$('#oDone').addEventListener('click', e => { const fo = e.target.closest('[data-folder]'); if (!fo) return; const u = fo.dataset.folder; try { if (!PREVIEW && liff.isInClient()) liff.openWindow({ url: u, external: true }); else window.open(u, '_blank'); } catch (err) { window.open(u, '_blank'); } });
+$('#oKind').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('#oKind button').forEach(x => x.classList.toggle('on', x === b)); });
+$('#oGo').addEventListener('click', async () => {
+  const kind = ($('#oKind .on') || {}).dataset?.v, fs = [...$('#oFiles').files];
+  if (!oFolder) { $('#oErr').textContent = '請先選物件'; return; }
+  if (!kind) { $('#oErr').textContent = '請選擇資料種類'; return; }
+  if (!fs.length) { $('#oErr').textContent = '請選擇檔案'; return; }
+  const b = $('#oGo'); b.disabled = true; $('#oErr').textContent = '';
+  const SIZE = 8, n = Math.ceil(fs.length / SIZE), d = new Date();
+  const stamp = `${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
+  let done = 0, r;
+  try {
+    for (let i = 0; i < n; i++) {
+      const part = fs.slice(i * SIZE, (i + 1) * SIZE), files = [];
+      for (const f of part) files.push(await prep(f));
+      $('#oProg').textContent = `上傳中 ${done} / ${fs.length}…`;
+      for (let t = 0; ; t++) {
+        try { r = await api('outUpload', { folderId: oFolder.id, kind, files, note: i === n - 1 ? $('#oNote').value : '', batch: { i, n, total: fs.length, start: i * SIZE, stamp } }); break; }
+        catch (e) { if (t >= 2) throw e; await new Promise(ok => setTimeout(ok, 1500)); }
+      }
+      done += part.length;
+    }
+    $('#oProg').textContent = ''; b.style.display = 'none'; $('#oDone').style.display = '';
+    $('#oDone').innerHTML = `<div class="sec"><b>已上傳 ${fs.length} 個檔案 ✓</b><p class="mut">存到：${esc(r.where || '')}，秘書已收到通知。</p>${r.folderUrl ? `<button type="button" class="btn alt" data-folder="${esc(r.folderUrl)}">📂 打開資料夾</button>` : ''}</div>`;
+  } catch (e) { $('#oErr').textContent = (done ? `已上傳 ${done} 個，其餘失敗：` : '') + e.message; b.disabled = false; }
+});
+
 /* ---- 業務直接在雲端放好檔案 → 通知秘書 ---- */
 async function placed(b) {
   if (b.disabled) return;
