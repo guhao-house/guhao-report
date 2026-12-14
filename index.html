@@ -462,7 +462,7 @@ function fakeApi(action, extra) {
   if (action === 'mine') return { ok: true, month: extra.month, all: !extra.own, list: [{ id: 'GH2612-001', type: '成交', addr: '左營區博愛二路322號7樓之15', fee: 37500, stL: '已入帳', stT: '已入帳', date: '2026-12-05', role: '開發', docs: 0, caseName: '築硯', building: '築硯A棟', editable: true, cc: true, people: '開 王崇宇｜銷 陳琬尹', invDev: 'AB-12345678', folderUrl: 'https://drive.google.com/drive/folders/x' }], confirmed: null };
   if (action === 'outSearch') return { ok: true, list: [{ name: '美術大悅-鼓山區美術東二路100號5樓(開王崇宇銷陳琬尹)【現況2025】', id: 'F1', ym: '2025-03', tag: '現況' }, { name: '美術大悅-鼓山區美術東二路100號5樓(開王崇宇銷)【續約2026】', id: 'F2', ym: '2026-03', tag: '續約' }], more: 0 };
   if (action === 'refund') return { ok: true, refund: 19125, pdfUrl: 'https://drive.google.com/' };
-  if (action === 'outSubs') return { ok: true, case: { id: 'GH2605-003', type: '續約', fee: 27000, feeLabel: '出租方服務費', start: '2026-05-15', end: '2028-05-14' }, url: 'https://drive.google.com/', subs: [{ name: '1.原合約', url: 'u1', count: 2 }, { name: '2.續約合約', url: 'u2', count: 1 }, { name: '3.退租資料', url: 'u3', count: 0 }, { name: '4.收款資料', url: 'u4', count: 1 }], extra: [{ name: '原本那次的現況照片（2025-03）', url: 'u5', count: 152 }] };
+  if (action === 'outSubs') return { ok: true, case: { id: 'GH2605-003', type: '續約', fee: 27000, feeLabel: '出租方服務費', start: '2026-05-15', end: '2028-05-14' }, url: 'https://drive.google.com/', subs: [{ name: '1.原合約', url: 'u1', count: 2 }, { name: '2.續約合約', url: 'u2', count: 1 }, { name: '3.退租資料', url: 'u3', count: 0 }, { name: '4.收款資料', url: 'u4', count: 1 }], extra: [], orig: { name: '星潮-左營區至真路501號7樓8(開宇銷葉)【現況2025】', ym: '2025-05', url: 'o', subs: [{ name: '1.合約書', url: 'a', count: 3 }, { name: '2.現況照片', url: 'b', count: 152 }, { name: '3.證件', url: 'c', count: 2 }, { name: '4.水電瓦斯', url: 'd', count: 4 }, { name: '5.退租資料', url: 'e', count: 0 }] }, renews: [{ name: '續約2026', ym: '2026-03', url: 'r', subs: [] }] };
   if (action === 'outUpload') return { ok: true, total: extra.batch ? extra.batch.total : 1, where: '美術大悅…【續約2026】／3.退租資料', folderUrl: 'https://drive.google.com/' };
   if (action === 'placed') return { ok: true, add: ['2.現況照片 +152（共 152）'] };
   if (action === 'sec') return { ok: true, id: extra.id, changed: 1 };
@@ -783,8 +783,15 @@ async function loadLinks(id) {
     $('#rfPhoto').value = ''; $('#rfPayName').value = ''; $('#rfPayBank').value = ''; $('#rfPayAcct').value = ''; $('#rfDone').style.display = 'none';
     $('#rfLab').textContent = oCase ? `（帶入 ${oCase.id} 的${oCase.feeLabel}，可修改）` : '（舊物件請自行填寫）'; rfCalc();
     const btn = (label, url, n) => `<button type="button" class="mini" style="margin:3px 4px 3px 0" data-folder="${esc(url)}">📂 ${esc(label)}${n !== '' && n != null ? `（${n}）` : ''}</button>`;
-    box.innerHTML = `<div class="mut" style="font-size:13px;margin-bottom:4px">退租時請打開比對合約與現況照片：</div>` + btn('整個資料夾', r.url, '') +
-      r.subs.map(x => btn(x.name, x.url, x.count)).join('') + r.extra.map(x => btn(x.name, x.url, x.count)).join('');
+    const hd = t => `<div style="font-size:13px;font-weight:700;margin:10px 0 4px">${t}</div>`;
+    const tip = `<div class="mut" style="font-size:13px;margin-bottom:4px">退租時請打開比對合約與現況照片：</div>`;
+    if (r.orig) {
+      box.innerHTML = tip + hd(`🏠 第一次成交（${esc(r.orig.ym)}）← 合約書、現況照片在這裡`) + btn('整個資料夾', r.orig.url, '') + r.orig.subs.map(x => btn(x.name, x.url, x.count)).join('') +
+        (r.renews || []).map(v => hd(`🔁 續約（${esc(v.ym)}）`) + btn('續約資料夾', v.url, '') + v.subs.map(x => btn(x.name, x.url, x.count)).join('')).join('');
+    } else {
+      box.innerHTML = tip + btn('整個資料夾', r.url, '') + r.subs.map(x => btn(x.name, x.url, x.count)).join('') + r.extra.map(x => btn(x.name, x.url, x.count)).join('') +
+        (/【續約/.test(r.name) ? `<div class="mut" style="font-size:12px;margin-top:4px">找不到第一次成交的現況資料夾，請用地址再搜尋一次，選標示「現況」的那一筆</div>` : '');
+    }
   } catch (e) { box.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
 }
 $('#oLinks').addEventListener('click', e => { const fo = e.target.closest('[data-folder]'); if (!fo) return; const u = fo.dataset.folder; try { if (!PREVIEW && liff.isInClient()) liff.openWindow({ url: u, external: true }); else window.open(u, '_blank'); } catch (err) { window.open(u, '_blank'); } });
