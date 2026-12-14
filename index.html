@@ -288,7 +288,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
   <div class="sec">
     <div class="lb">單據種類</div>
     <div class="seg wrap" id="aKind">
-      <button type="button" data-v="合約書">1.合約書</button><button type="button" data-v="現況照片">2.現況照片</button><button type="button" data-v="雙方證件">3.證件</button><button type="button" data-v="水電瓦斯收據">4.水電瓦斯</button><button type="button" data-v="退租資料">5.退租資料</button><button type="button" data-v="出租方收款證明">6.收款｜出租方</button><button type="button" data-v="承租方收款證明">6.收款｜承租方</button><button type="button" data-v="代管費收款證明">6.收款｜代管費</button><button type="button" data-v="其他">其他</button>
+      <button type="button" data-v="合約書">1.合約書</button><button type="button" data-v="代管契約">📄 代管契約</button><button type="button" data-v="現況照片">2.現況照片</button><button type="button" data-v="雙方證件">3.證件</button><button type="button" data-v="水電瓦斯收據">4.水電瓦斯</button><button type="button" data-v="退租資料">5.退租資料</button><button type="button" data-v="出租方收款證明">6.收款｜出租方</button><button type="button" data-v="承租方收款證明">6.收款｜承租方</button><button type="button" data-v="代管費收款證明">6.收款｜代管費</button><button type="button" data-v="其他">其他</button>
     </div>
     <p class="mut" style="font-size:13px;margin:8px 0 0">收款證明：匯款請拍匯款單或轉帳截圖。</p>
     <div class="note red" style="margin-top:6px">💵 <b>現金</b>：業務與秘書兩人一起點鈔，信封寫明物件、地址、金額、收款人、日期，<b>業務、秘書都在信封上簽名</b>，兩方確認後才能放入保險箱；拍照要拍到「點鈔機金額＋雙方簽名的信封」。</div>
@@ -728,7 +728,7 @@ function renderList(sel, list) {
     <span class="tag">${esc(c.type)}</span><span class="tag">${esc(mineAll && c.people ? c.people : c.role)}</span>${c.pending ? `<span class="tag" style="color:#b3261e;border-color:#b3261e">⏳ 待 ${esc(c.pending)} 補填</span>` : ''}${c.offer ? `<span class="tag" style="color:#8a5a00;border-color:#c99a2e;background:#fff8e6">💰 斡旋中 ${money(c.offer.amt)}（${esc(c.offer.pay)} ${esc(c.offer.date.slice(5))}）</span>` : ''}${c.billed === false ? '<span class="tag" style="color:#8a5a00;border-color:#c99a2e">未入帳・尚未計入業績</span>' : ''}${stTag('出租方', c.stL)}${stTag('承租方', c.stT)}${stTag('代管費', c.stM)}
     <br><small>${esc(c.id)}｜${esc(c.date)}｜服務費 ${money(c.fee)}｜單據 ${Number(c.docs || 0)} 張</small>
     ${sel === '#mList' && c.pending && me && c.pending === me.name && c.editable ? `<br><button type="button" class="mini" style="background:#b3261e;color:#fff;border-color:#b3261e" data-edit="${esc(c.id)}">📝 補填資料</button>` : ''}
-    ${sel === '#mList' && c.folderUrl ? `<br><button type="button" class="mini" data-folder="${esc(c.folderUrl)}">📂 雲端資料夾</button> <button type="button" class="mini" data-placed="${esc(c.id)}">✅ 已放好檔案</button>` : ''}
+    ${sel === '#mList' && c.mgmtUrl ? `<br><button type="button" class="mini" data-folder="${esc(c.mgmtUrl)}">📂 代管資料夾</button>` : ''}${sel === '#mList' && c.folderUrl ? `<br><button type="button" class="mini" data-folder="${esc(c.folderUrl)}">📂 雲端資料夾</button> <button type="button" class="mini" data-placed="${esc(c.id)}">✅ 已放好檔案</button>` : ''}
     ${sel === '#mList' && mineAll ? `<br><button type="button" class="mini" data-sec="${esc(c.id)}">🧾 發票／實登${c.invDev || c.invMkt || c.regNo ? ' ✓' : ''}</button>` : ''}
     ${sel === '#mList' && c.cc ? `<br><button type="button" class="mini" style="background:var(--g);color:#fff" data-cc="${esc(c.id)}">🖨 列印成交紀錄單</button>` : ''}
     ${sel === '#mList' ? `<br><button type="button" class="mini" data-att="${esc(c.id)}" data-addr="${esc(c.addr)}" data-type="${esc(c.type)}">＋補單據</button>${c.offer ? `<br><button type="button" class="mini" style="background:var(--g);color:#fff;border-color:var(--g)" data-edit="${esc(c.id)}">✅ 斡旋成立 → 補成交資料</button>` : ''}${c.editable ? `${c.offer ? '' : ` <button type="button" class="mini" data-edit="${esc(c.id)}">✏️ 修改</button>`} <button type="button" class="mini" style="color:#b3261e;border-color:#b3261e" data-wd="${esc(c.id)}" data-addr="${esc(c.addr)}" data-name="${esc([c.caseName, c.building].filter(Boolean).join('｜'))}">↩︎ 退斡旋</button>` : ''}` : ''}</li>`).join('') : '<li><small>這個月還沒有案件</small></li>';
@@ -991,10 +991,10 @@ $('#mList').addEventListener('click', e => {
   aId = b.dataset.att; aMonth = ($('#mTabs .on') || {}).dataset?.m || ym(new Date());
   $('#aCase').textContent = aId; $('#aAddr').textContent = b.dataset.addr;
   // 續約案件的資料夾：1.原合約（系統自動複製）、2.續約合約、3.退租資料、4.收款資料
-  const renew = b.dataset.type === '續約';
-  const LBL = renew ? { '合約書': '2.續約合約', '退租資料': '3.退租資料', '出租方收款證明': '4.收款｜出租方', '承租方收款證明': '4.收款｜承租方', '代管費收款證明': '4.收款｜代管費' }
+  const renew = b.dataset.type === '續約', mg = b.dataset.type === '代管';
+  const LBL = mg ? { '合約書': '1.租賃合約', '代管契約': '2.代管合約', '出租方收款證明': '收款｜出租方', '承租方收款證明': '收款｜承租方', '代管費收款證明': '收款｜代管費' } : renew ? { '合約書': '2.續約合約', '退租資料': '3.退租資料', '出租方收款證明': '4.收款｜出租方', '承租方收款證明': '4.收款｜承租方', '代管費收款證明': '4.收款｜代管費' }
     : { '合約書': '1.合約書', '現況照片': '2.現況照片', '雙方證件': '3.證件', '水電瓦斯收據': '4.水電瓦斯', '退租資料': '5.退租資料', '出租方收款證明': '6.收款｜出租方', '承租方收款證明': '6.收款｜承租方', '代管費收款證明': '6.收款｜代管費' };
-  $$('#aKind button').forEach(x => { x.classList.remove('on'); if (LBL[x.dataset.v]) x.textContent = LBL[x.dataset.v]; x.style.display = renew && ['現況照片', '雙方證件', '水電瓦斯收據'].includes(x.dataset.v) ? 'none' : ''; });
+  $$('#aKind button').forEach(x => { x.classList.remove('on'); if (LBL[x.dataset.v]) x.textContent = LBL[x.dataset.v]; x.style.display = (renew || mg) && ['現況照片', '雙方證件', '水電瓦斯收據'].includes(x.dataset.v) ? 'none' : ''; if (!mg && x.dataset.v === '代管契約') x.textContent = '📄 代管契約'; });
   $('#aFiles').value = ''; $('#aNote').value = ''; $('#aErr').textContent = ''; $('#aCount').textContent = '';
   $('#aProg').style.display = 'none'; $('#aDone').style.display = 'none'; $('#aGo').style.display = ''; $('#aGo').disabled = false; $('#aGo').textContent = '上傳給秘書';
   show('vAtt');
