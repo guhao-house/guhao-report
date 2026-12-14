@@ -460,7 +460,7 @@ function fakeApi(action, extra) {
   if (action === 'me' || action === 'bind') return { ok: true, bound: true, name: '王崇宇', role: '管理者', staff };
   if (action === 'submit') return { ok: true, id: 'GH2612-002（預覽）', feeL: extra.data.feeL, feeT: extra.data.feeT, hasPhoto: !!extra.data.photo };
   if (action === 'mine') return { ok: true, month: extra.month, all: !extra.own, list: [{ id: 'GH2612-001', type: '成交', addr: '左營區博愛二路322號7樓之15', fee: 37500, stL: '已入帳', stT: '已入帳', date: '2026-12-05', role: '開發', docs: 0, caseName: '築硯', building: '築硯A棟', editable: true, cc: true, people: '開 王崇宇｜銷 陳琬尹', invDev: 'AB-12345678', folderUrl: 'https://drive.google.com/drive/folders/x' }], confirmed: null };
-  if (action === 'outSearch') return { ok: true, list: [{ name: '美術大悅-鼓山區美術東二路100號5樓(開王崇宇銷陳琬尹)【現況2025】', id: 'F1', ym: '2025-03', tag: '現況' }, { name: '美術大悅-鼓山區美術東二路100號5樓(開王崇宇銷)【續約2026】', id: 'F2', ym: '2026-03', tag: '續約' }], more: 0 };
+  if (action === 'outSearch') return { ok: true, scope: extra.older ? 'all' : 'recent', olderCount: extra.older ? 0 : 3, own: true, list: [{ name: '美術大悅-鼓山區美術東二路100號5樓(開王崇宇銷陳琬尹)【現況2025】', id: 'F1', ym: '2025-03', tag: '現況' }, { name: '美術大悅-鼓山區美術東二路100號5樓(開王崇宇銷)【續約2026】', id: 'F2', ym: '2026-03', tag: '續約' }], more: 0 };
   if (action === 'refund') return { ok: true, refund: 19125, pdfUrl: 'https://drive.google.com/' };
   if (action === 'outSubs') return { ok: true, case: { id: 'GH2605-003', type: '續約', fee: 27000, feeLabel: '出租方服務費', start: '2026-05-15', end: '2028-05-14' }, url: 'https://drive.google.com/', subs: [{ name: '1.原合約', url: 'u1', count: 2 }, { name: '2.續約合約', url: 'u2', count: 1 }, { name: '3.退租資料', url: 'u3', count: 0 }, { name: '4.收款資料', url: 'u4', count: 1 }], extra: [], orig: { name: '星潮-左營區至真路501號7樓8(開宇銷葉)【現況2025】', ym: '2025-05', url: 'o', subs: [{ name: '1.合約書', url: 'a', count: 3 }, { name: '2.現況照片', url: 'b', count: 152 }, { name: '3.證件', url: 'c', count: 2 }, { name: '4.水電瓦斯', url: 'd', count: 4 }, { name: '5.退租資料', url: 'e', count: 0 }] }, renews: [{ name: '續約2026', ym: '2026-03', url: 'r', subs: [] }] };
   if (action === 'outUpload') return { ok: true, total: extra.batch ? extra.batch.total : 1, where: '美術大悅…【續約2026】／3.退租資料', folderUrl: 'https://drive.google.com/' };
@@ -723,19 +723,28 @@ function openOut() {
 }
 $('#goOut').addEventListener('click', openOut);
 $('#oBack').addEventListener('click', () => openMine(bym(new Date())));
-$('#oFind').addEventListener('click', async () => {
-  const b = $('#oFind'); b.disabled = true; b.textContent = '搜尋中…'; $('#oList').innerHTML = '';
+async function oSearch(older) {
+  const b = $('#oFind'); b.disabled = true; b.textContent = '搜尋中…'; $('#oList').innerHTML = '<li class="mut">搜尋中…</li>';
   try {
-    const r = await api('outSearch', { q: $('#oQ').value });
-    $('#oList').innerHTML = r.list.length ? r.list.map((x, i) => `<li><button type="button" class="mini" style="width:100%;text-align:left;white-space:normal" data-oi="${i}"><b>${esc(x.name)}</b><br><span class="mut">${esc(x.ym || '')} ${esc(x.tag)}</span></button></li>`).join('') + (r.more ? `<li class="mut">還有 ${r.more} 筆，請輸入更完整的地址</li>` : '')
-      : '<li class="mut">找不到，請換個關鍵字（例如只打路名和門牌）</li>';
-    $('#oList').onclick = e => { const t = e.target.closest('[data-oi]'); if (!t) return; oFolder = r.list[+t.dataset.oi];
+    const r = await api('outSearch', { q: $('#oQ').value, older: !!older });
+    const head = (r.own ? '<li class="mut" style="font-size:12px">只會列出你負責（開發或行銷）的物件</li>' : '') +
+      (r.scope === 'all' && !older ? '<li class="mut" style="font-size:12px">近兩年沒有，以下是更早的資料夾</li>' : '') +
+      (r.scope === 'recent' ? '<li class="mut" style="font-size:12px">先列出近兩年的</li>' : '');
+    const tail = (r.more ? `<li class="mut">還有 ${r.more} 筆，請輸入更完整的地址</li>` : '') +
+      (r.scope === 'recent' && r.olderCount ? `<li><button type="button" class="mini" id="oOlder" style="width:100%">🔎 往前找（兩年以前還有 ${r.olderCount} 筆）</button></li>` : '');
+    $('#oList').innerHTML = r.list.length ? head + r.list.map((x, i) => `<li><button type="button" class="mini" style="width:100%;text-align:left;white-space:normal" data-oi="${i}"><b>${esc(x.name)}</b><br><span class="mut">${esc(x.ym || '')} ${esc(x.tag)}</span></button></li>`).join('') + tail
+      : (r.own ? '<li class="mut">找不到你負責的物件，請換個關鍵字（例如只打路名和門牌）</li>' : '<li class="mut">找不到，請換個關鍵字（例如只打路名和門牌）</li>');
+    $('#oList').onclick = e => {
+      if (e.target.closest('#oOlder')) { oSearch(true); return; }
+      const t = e.target.closest('[data-oi]'); if (!t) return; oFolder = r.list[+t.dataset.oi];
       $('#oName').textContent = oFolder.name; $('#oUp').style.display = ''; $('#oDone').style.display = 'none'; $('#oGo').style.display = ''; $('#oGo').disabled = false;
       $('#oErr').textContent = ''; $('#oProg').textContent = ''; $('#oFiles').value = ''; $$('#oKind button').forEach(x => x.classList.remove('on')); $('#oUp').scrollIntoView();
       loadLinks(oFolder.id); };
   } catch (e) { $('#oList').innerHTML = `<li class="err">${esc(e.message)}</li>`; }
   b.disabled = false; b.textContent = '搜尋';
-});
+}
+$('#oFind').addEventListener('click', () => oSearch(false));
+$('#oQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); oSearch(false); } });
 // ---- 提前退租退費試算 ----
 const addM = (d, k) => { const x = new Date(d.getFullYear(), d.getMonth() + k, d.getDate()); if (x.getDate() !== d.getDate()) x.setDate(0); return x; };
 const pd = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
