@@ -411,7 +411,8 @@ function fakeApi(action, extra) {
   const staff = ['王崇宇', '陳琬尹', '翁子涵', '陳昱臻', '林郁嘉', '楊佳華'];
   if (action === 'me' || action === 'bind') return { ok: true, bound: true, name: '王崇宇', role: '管理者', staff };
   if (action === 'submit') return { ok: true, id: 'GH2612-002（預覽）', feeL: extra.data.feeL, feeT: extra.data.feeT, hasPhoto: !!extra.data.photo };
-  if (action === 'mine') return { ok: true, month: extra.month, all: !extra.own, list: [{ id: 'GH2612-001', type: '成交', addr: '左營區博愛二路322號7樓之15', fee: 37500, stL: '已入帳', stT: '已入帳', date: '2026-12-05', role: '開發', docs: 0, caseName: '築硯', building: '築硯A棟', editable: true, cc: true, people: '開 王崇宇｜銷 陳琬尹', invDev: 'AB-12345678' }], confirmed: null };
+  if (action === 'mine') return { ok: true, month: extra.month, all: !extra.own, list: [{ id: 'GH2612-001', type: '成交', addr: '左營區博愛二路322號7樓之15', fee: 37500, stL: '已入帳', stT: '已入帳', date: '2026-12-05', role: '開發', docs: 0, caseName: '築硯', building: '築硯A棟', editable: true, cc: true, people: '開 王崇宇｜銷 陳琬尹', invDev: 'AB-12345678', folderUrl: 'https://drive.google.com/drive/folders/x' }], confirmed: null };
+  if (action === 'placed') return { ok: true, add: ['2.現況照片 +152（共 152）'] };
   if (action === 'sec') return { ok: true, id: extra.id, changed: 1 };
   if (action === 'cc') return { ok: true, id: extra.id, name: extra.id + '_物件成交紀錄單.pdf', pdf: btoa('%PDF-1.4 preview'), html: '<!doctype html><html><body style="font-family:sans-serif;padding:40px"><h1>物件成交紀錄單（預覽）</h1><p>' + extra.id + '</p></body></html>' };
   if (action === 'withdraw') return { ok: true, id: extra.id, voided: true, mode: extra.mode, district: '左營區', addr: '博愛二路322號7樓之15' };
@@ -642,6 +643,7 @@ function renderList(sel, list) {
     <span class="tag">${esc(c.type)}</span><span class="tag">${esc(mineAll && c.people ? c.people : c.role)}</span>${c.pending ? `<span class="tag" style="color:#b3261e;border-color:#b3261e">⏳ 待 ${esc(c.pending)} 補填</span>` : ''}${c.billed === false ? '<span class="tag" style="color:#8a5a00;border-color:#c99a2e">未入帳・尚未計入業績</span>' : ''}${stTag('出租方', c.stL)}${stTag('承租方', c.stT)}${stTag('代管費', c.stM)}
     <br><small>${esc(c.id)}｜${esc(c.date)}｜服務費 ${money(c.fee)}｜單據 ${Number(c.docs || 0)} 張</small>
     ${sel === '#mList' && c.pending && me && c.pending === me.name && c.editable ? `<br><button type="button" class="mini" style="background:#b3261e;color:#fff;border-color:#b3261e" data-edit="${esc(c.id)}">📝 補填資料</button>` : ''}
+    ${sel === '#mList' && c.folderUrl ? `<br><button type="button" class="mini" data-folder="${esc(c.folderUrl)}">📂 雲端資料夾</button> <button type="button" class="mini" data-placed="${esc(c.id)}">✅ 已放好檔案</button>` : ''}
     ${sel === '#mList' && mineAll ? `<br><button type="button" class="mini" data-sec="${esc(c.id)}">🧾 發票／實登${c.invDev || c.invMkt || c.regNo ? ' ✓' : ''}</button>` : ''}
     ${sel === '#mList' && c.cc ? `<br><button type="button" class="mini" style="background:var(--g);color:#fff" data-cc="${esc(c.id)}">🖨 列印成交紀錄單</button>` : ''}
     ${sel === '#mList' ? `<br><button type="button" class="mini" data-att="${esc(c.id)}" data-addr="${esc(c.addr)}" data-type="${esc(c.type)}">＋補單據</button>${c.editable ? ` <button type="button" class="mini" data-edit="${esc(c.id)}">✏️ 修改</button> <button type="button" class="mini" style="color:#b3261e;border-color:#b3261e" data-wd="${esc(c.id)}" data-addr="${esc(c.addr)}" data-name="${esc([c.caseName, c.building].filter(Boolean).join('｜'))}">↩︎ 退斡旋</button>` : ''}` : ''}</li>`).join('') : '<li><small>這個月還沒有案件</small></li>';
@@ -661,6 +663,16 @@ async function openMine(m) {
     show('vMine');
   } catch (e) { fail(e.message); }
 }
+/* ---- 業務直接在雲端放好檔案 → 通知秘書 ---- */
+async function placed(b) {
+  if (b.disabled) return;
+  b.disabled = true; const t = b.textContent; b.textContent = '通知中…';
+  try {
+    const r = await api('placed', { id: b.dataset.placed });
+    b.textContent = r.add && r.add.length ? `已通知秘書 ✓（${r.add.join('、')}）` : '已通知秘書 ✓';
+  } catch (e) { b.textContent = t; b.disabled = false; alert(e.message); }
+}
+
 /* ---- 秘書登錄發票／實登 ---- */
 let sId = '', mineCache = [];
 function openSec(id) {
@@ -739,6 +751,8 @@ $('#mList').addEventListener('click', e => {
   const wd = e.target.closest('[data-wd]'); if (wd) { openWd(wd); return; }
   const cc = e.target.closest('[data-cc]'); if (cc) { openCC(cc.dataset.cc); return; }
   const sc = e.target.closest('[data-sec]'); if (sc) { openSec(sc.dataset.sec); return; }
+  const fo = e.target.closest('[data-folder]'); if (fo) { const u = fo.dataset.folder; try { if (!PREVIEW && liff.isInClient()) liff.openWindow({ url: u, external: true }); else window.open(u, '_blank'); } catch (err) { window.open(u, '_blank'); } return; }
+  const pl = e.target.closest('[data-placed]'); if (pl) { placed(pl); return; }
   const b = e.target.closest('[data-att]'); if (!b) return;
   aId = b.dataset.att; aMonth = ($('#mTabs .on') || {}).dataset?.m || ym(new Date());
   $('#aCase').textContent = aId; $('#aAddr').textContent = b.dataset.addr;
