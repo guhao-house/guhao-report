@@ -114,10 +114,8 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
   <div class="sec">
     <h3><i>3</i>物件</h3>
     <label>物件編號（選填，查物件總表，例 GH-0123）<input id="objId" placeholder="GH-0123" autocapitalize="characters"></label>
-    <div class="two">
-      <label>委託案名<input id="caseName"></label>
-      <label>委託大樓名稱<input id="building"></label>
-    </div>
+    <input id="caseName" type="hidden">
+    <label>委託大樓名稱（建案名稱）＊<input id="building" placeholder="例：水丰尚；透天、公寓寫「透天」「公寓」"></label>
     <div class="two">
       <label>行政區<select id="district"></select></label>
       <label>物件地址＊<input id="addr" placeholder="博愛二路 322 號 7 樓之 15"></label>
@@ -323,7 +321,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
   <div class="note">只收到斡旋金、房東還沒同意時用這個。房東同意後，到「我的案件」按「✅ 斡旋成立」補成交資料；沒成就按「↩︎ 退斡旋」。</div>
   <div class="sec">
     <div class="two"><label>開發專員<select id="ofDev"></select></label><label>行銷專員<select id="ofMkt"></select></label></div>
-    <div class="two"><label>委託案名<input id="ofCase"></label><label>委託大樓名稱<input id="ofBld"></label></div>
+    <input id="ofCase" type="hidden"><label>委託大樓名稱（建案名稱）＊<input id="ofBld" placeholder="例：水丰尚；透天、公寓寫「透天」「公寓」"></label>
     <div class="two"><label>行政區＊<select id="ofDist"></select></label><label>物件地址＊<input id="ofAddr" placeholder="博愛二路 322 號 7 樓之 15"></label></div>
     <div class="two"><label>斡旋金額＊<input id="ofAmt" inputmode="numeric" placeholder="25000"></label><label>收斡旋日期＊<input id="ofDate" type="date"></label></div>
     <div class="lb">收取方式＊<div class="seg" id="ofPay"><button type="button" data-v="現金">現金</button><button type="button" data-v="匯款">匯款</button><button type="button" data-v="支票">支票</button></div></div>
@@ -685,6 +683,7 @@ function check(d) {
   const t = d.type, must = (t === '成交' || t === '續約') && !d.partial, miss = [];
   if (!d.dev && !d.mkt) miss.push('開發或行銷專員');
   if (!d.dealDate) miss.push('成交日');
+  if (!d.building) miss.push('委託大樓名稱');
   if (!d.addr) miss.push('物件地址');
   if (t !== '違約' && !d.rent && !d.partial) miss.push('物件租金');
   if (!d.nameL && !d.partial) miss.push('出租方姓名');
@@ -948,7 +947,7 @@ $('#ofGo').addEventListener('click', async () => {
   const d = { dev: $('#ofDev').value, mkt: $('#ofMkt').value, caseName: $('#ofCase').value.trim(), building: $('#ofBld').value.trim(), district: $('#ofDist').value,
     addr: $('#ofAddr').value.trim(), amt: $('#ofAmt').value, date: $('#ofDate').value, pay: ($('#ofPay .on') || {}).dataset?.v || '', note: $('#ofNote').value.trim() };
   const miss = [];
-  if (!d.addr) miss.push('物件地址'); if (!(Number(String(d.amt).replace(/[^\d.]/g, '')) > 0)) miss.push('斡旋金額'); if (!d.date) miss.push('收斡旋日期'); if (!d.pay) miss.push('收取方式');
+  if (!d.building) miss.push('委託大樓名稱'); if (!d.addr) miss.push('物件地址'); if (!(Number(String(d.amt).replace(/[^\d.]/g, '')) > 0)) miss.push('斡旋金額'); if (!d.date) miss.push('收斡旋日期'); if (!d.pay) miss.push('收取方式');
   if (!d.dev && !d.mkt) miss.push('開發或行銷專員');
   if (miss.length) { $('#ofErr').textContent = '請填寫：' + miss.join('、'); return; }
   if (me && me.role === '業務' && d.dev !== me.name && d.mkt !== me.name) { $('#ofErr').textContent = '開發或行銷專員其中一位必須是你自己'; return; }
