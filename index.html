@@ -65,6 +65,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
 .nav{display:flex;gap:8px;margin-top:14px}.nav .btn{margin:0}
 .hide{display:none!important}
 .sticky{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:16px 0 calc(8px + env(safe-area-inset-bottom))}
+.roc{font-size:13px;color:#0a7a3d;font-weight:600;margin:4px 2px 0}
 </style>
 </head>
 <body>
@@ -391,6 +392,19 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const money = n => '$' + Number(n || 0).toLocaleString('zh-TW');
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+/* 日期欄位下方顯示民國年（括號西元），例：民國 115(2026) 年 12 月 15 日 */
+const rocTxt = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `民國 ${m[1] - 1911}(${m[1]}) 年 ${+m[2]} 月 ${+m[3]} 日` : ''; };
+function rocHints() {
+  $$('input[type="date"]').forEach(el => {
+    let h = el.nextElementSibling;
+    if (!h || !h.classList.contains('roc')) { h = document.createElement('div'); h.className = 'roc'; el.after(h); }
+    const t = rocTxt(el.value); if (h.textContent !== t) h.textContent = t; h.style.display = t ? '' : 'none';
+  });
+}
+document.addEventListener('input', e => { if (e.target.type === 'date') rocHints(); });
+document.addEventListener('change', e => { if (e.target.type === 'date') rocHints(); });
+setInterval(rocHints, 700);   // 系統自動帶入的日期也會更新
+
 const ym = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
 const bym = d => ym(d.getDate() > 25 ? new Date(d.getFullYear(), d.getMonth() + 1, 1) : d);   // 業績結算月：25 號截止
 const num = id => Number(String($('#' + id).value).replace(/[^\d.]/g, '')) || 0;
@@ -493,6 +507,7 @@ function fakeApi(action, extra) {
   if (action === 'get') return { ok: true, id: extra.id, status: '進行中', editable: true, data: { type: '成交', clientType: '自然人', dev: '王崇宇', mkt: '陳琬尹', dealDate: '2026-12-05', caseName: '築硯', building: '築硯A棟', district: '左營區', addr: '博愛二路322號7樓之15', rent: '25000', feeL: '25000', payL: '匯款', dueL: '2026-12-10', feeT: '12500', payT: '現金', dueT: '2026-12-10', nameL: '林房東', nameT: '陳房客', invL: '紙本', rentIncl: '管理費,網路', docs: '現況照片' } };
   if (action === 'update') return { ok: true, id: extra.id, changed: 2 };
   if (action === 'offer') return { ok: true, id: 'GH2612-020' };
+  if (action === 'del') return { ok: true, id: extra.id };
   if (action === 'attach') return { ok: true, count: extra.files.length, where: '現況建檔／築硯-左營區…／2.現況照片', folderUrl: 'https://drive.google.com/' };
   return { ok: true };
 }
@@ -731,7 +746,7 @@ function renderList(sel, list) {
     ${sel === '#mList' && c.mgmtUrl ? `<br><button type="button" class="mini" data-folder="${esc(c.mgmtUrl)}">📂 代管資料夾</button>` : ''}${sel === '#mList' && c.folderUrl ? `<br><button type="button" class="mini" data-folder="${esc(c.folderUrl)}">📂 雲端資料夾</button> <button type="button" class="mini" data-placed="${esc(c.id)}">✅ 已放好檔案</button>` : ''}
     ${sel === '#mList' && mineAll ? `<br><button type="button" class="mini" data-sec="${esc(c.id)}">🧾 發票／實登${c.invDev || c.invMkt || c.regNo ? ' ✓' : ''}</button>` : ''}
     ${sel === '#mList' && c.cc ? `<br><button type="button" class="mini" style="background:var(--g);color:#fff" data-cc="${esc(c.id)}">🖨 列印成交紀錄單</button>` : ''}
-    ${sel === '#mList' ? `<br><button type="button" class="mini" data-att="${esc(c.id)}" data-addr="${esc(c.addr)}" data-type="${esc(c.type)}">＋補單據</button>${c.offer ? `<br><button type="button" class="mini" style="background:var(--g);color:#fff;border-color:var(--g)" data-edit="${esc(c.id)}">✅ 斡旋成立 → 補成交資料</button>` : ''}${c.editable ? `${c.offer ? '' : ` <button type="button" class="mini" data-edit="${esc(c.id)}">✏️ 修改</button>`} <button type="button" class="mini" style="color:#b3261e;border-color:#b3261e" data-wd="${esc(c.id)}" data-addr="${esc(c.addr)}" data-name="${esc([c.caseName, c.building].filter(Boolean).join('｜'))}">↩︎ 退斡旋</button>` : ''}` : ''}</li>`).join('') : '<li><small>這個月還沒有案件</small></li>';
+    ${sel === '#mList' ? `<br><button type="button" class="mini" data-att="${esc(c.id)}" data-addr="${esc(c.addr)}" data-type="${esc(c.type)}">＋補單據</button>${c.offer ? `<br><button type="button" class="mini" style="background:var(--g);color:#fff;border-color:var(--g)" data-edit="${esc(c.id)}">✅ 斡旋成立 → 補成交資料</button>` : ''}${c.editable ? `${c.offer ? '' : ` <button type="button" class="mini" data-edit="${esc(c.id)}">✏️ 修改</button>`} <button type="button" class="mini" style="color:#b3261e;border-color:#b3261e" data-wd="${esc(c.id)}" data-addr="${esc(c.addr)}" data-name="${esc([c.caseName, c.building].filter(Boolean).join('｜'))}">↩︎ 退斡旋</button> <button type="button" class="mini" style="color:#b3261e;border-color:#b3261e" data-del="${esc(c.id)}" data-name="${esc([c.caseName || c.building, c.addr].filter(Boolean).join('｜'))}">🗑 刪除案件</button>` : ''}` : ''}</li>`).join('') : '<li><small>這個月還沒有案件</small></li>';
 }
 let mineAll = false;   // 秘書、管理者看全公司案件
 async function openMine(m) {
@@ -983,6 +998,14 @@ let aId = '', aMonth = '';
 $('#mList').addEventListener('click', e => {
   const ed = e.target.closest('[data-edit]'); if (ed) { openEdit(ed.dataset.edit); return; }
   const wd = e.target.closest('[data-wd]'); if (wd) { openWd(wd); return; }
+  const dl = e.target.closest('[data-del]');
+  if (dl) {
+    if (!confirm(`確定要刪除這個案件嗎？\n${dl.dataset.del}｜${dl.dataset.name}\n\n刪除後不計業績，秘書會收到通知。`)) return;
+    dl.disabled = true; dl.textContent = '刪除中…';
+    api('del', { id: dl.dataset.del }).then(() => { dl.textContent = '已刪除 ✓'; setTimeout(() => openMine(bym(new Date())), 800); })
+      .catch(err => { dl.disabled = false; dl.textContent = '🗑 刪除案件'; alert(err.message); });
+    return;
+  }
   const cc = e.target.closest('[data-cc]'); if (cc) { openCC(cc.dataset.cc); return; }
   const sc = e.target.closest('[data-sec]'); if (sc) { openSec(sc.dataset.sec); return; }
   const fo = e.target.closest('[data-folder]'); if (fo) { const u = fo.dataset.folder; try { if (!PREVIEW && liff.isInClient()) liff.openWindow({ url: u, external: true }); else window.open(u, '_blank'); } catch (err) { window.open(u, '_blank'); } return; }
