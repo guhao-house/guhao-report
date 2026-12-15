@@ -85,6 +85,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
 <section class="v" id="vForm">
   <h2 id="fTitle">物件成交紀錄單</h2>
   <div class="note">資料需完整填寫並備齊相關文件，資料不齊全或案件有爭議，將不列入業績計算。</div>
+  <button type="button" class="btn alt goUtil" style="margin-bottom:10px">💧 水電瓦斯結算</button>
   <button type="button" class="btn alt" id="goOffer" style="margin-bottom:10px">💰 只收到斡旋金、還沒成交？按這裡「收斡旋」</button>
   <div class="sec" id="offerBar" style="display:none;border:1px solid #c99a2e;background:#fff8e6"></div>
   <div class="sec" id="draftBar" style="display:none;border:1px solid var(--g);background:#effaf2"></div>
@@ -231,6 +232,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
   <ul class="list" id="mList"></ul>
   <div class="nav"><button class="btn" data-go="form">回報案件</button></div>
   <button class="btn alt" id="goOffer2" style="margin-top:8px">💰 收斡旋（還沒成交）</button>
+  <button type="button" class="btn alt goUtil" style="margin-top:8px">💧 水電瓦斯結算</button>
   <button class="btn alt" id="goOut" style="margin-top:8px">🏠 退租上傳（終止契約書、水電瓦斯結算單）</button>
 </section>
 
@@ -768,6 +770,9 @@ function openOut() {
   oFolder = null; $('#oQ').value = ''; $('#oList').innerHTML = ''; $('#oUp').style.display = 'none'; show('vOut');
 }
 $('#goOut').addEventListener('click', openOut);
+// 水電瓦斯結算系統（另一個系統，用同一份 LINE 綁定登入），在 LINE 裡開新視窗，這邊填到一半的內容不受影響
+const UTIL_URL = 'https://script.google.com/macros/s/AKfycbzRIP00AkVvkVWI26CdpGNU_xHPWBdit6UnHKInLb8mKGKBg7IZ5QLVh68Pq-YWIhwsfw/exec';
+document.querySelectorAll('.goUtil').forEach(b => b.addEventListener('click', () => { try { if (!PREVIEW && liff.isInClient()) liff.openWindow({ url: UTIL_URL, external: false }); else window.open(UTIL_URL, '_blank'); } catch (err) { window.open(UTIL_URL, '_blank'); } }));
 $('#oBack').addEventListener('click', () => openMine(bym(new Date())));
 async function oSearch(older) {
   const b = $('#oFind'); b.disabled = true; b.textContent = '搜尋中…'; $('#oList').innerHTML = '<li class="mut">搜尋中…</li>';
