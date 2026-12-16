@@ -753,16 +753,16 @@ function renderList(sel, list) {
     ${sel === '#mList' && c.mgmtUrl ? `<br><button type="button" class="mini" data-folder="${esc(c.mgmtUrl)}">📂 代管資料夾</button>` : ''}${sel === '#mList' && c.folderUrl ? `<br><button type="button" class="mini" data-folder="${esc(c.folderUrl)}">📂 雲端資料夾</button> <button type="button" class="mini" data-placed="${esc(c.id)}">✅ 已放好檔案</button>` : ''}
     ${sel === '#mList' && mineSec ? `<br><button type="button" class="mini" data-sec="${esc(c.id)}">🧾 發票／實登${c.invDev || c.invMkt || c.regNo ? ' ✓' : ''}</button>` : ''}
     ${sel === '#mList' && c.cc ? `<br><button type="button" class="mini" style="background:var(--g);color:#fff" data-cc="${esc(c.id)}">🖨 列印成交紀錄單</button>` : ''}
-    ${sel === '#mList' ? `<br><button type="button" class="mini" data-att="${esc(c.id)}" data-addr="${esc(c.addr)}" data-type="${esc(c.type)}">＋補單據</button>${c.offer ? `<br><button type="button" class="mini" style="background:var(--g);color:#fff;border-color:var(--g)" data-edit="${esc(c.id)}">✅ 斡旋成立 → 補成交資料</button>` : ''}${c.editable ? `${c.offer ? '' : ` <button type="button" class="mini" data-edit="${esc(c.id)}">✏️ 修改</button>`} <button type="button" class="mini" style="color:#b3261e;border-color:#b3261e" data-wd="${esc(c.id)}" data-addr="${esc(c.addr)}" data-name="${esc(c.building || c.caseName || '')}">↩︎ 退斡旋</button> <button type="button" class="mini" style="color:#b3261e;border-color:#b3261e" data-del="${esc(c.id)}" data-name="${esc([c.caseName || c.building, c.addr].filter(Boolean).join('｜'))}">🗑 刪除案件</button>` : ''}` : ''}</li>`).join('') : '<li><small>這個月還沒有案件</small></li>';
+    ${sel === '#mList' ? `<br><button type="button" class="mini" data-att="${esc(c.id)}" data-addr="${esc(c.addr)}" data-type="${esc(c.type)}">＋補單據</button>${c.offer ? `<br><button type="button" class="mini" style="background:var(--g);color:#fff;border-color:var(--g)" data-edit="${esc(c.id)}">✅ 斡旋成立 → 補成交資料</button>` : ''}${c.editable ? `${c.offer ? '' : ` <button type="button" class="mini" data-edit="${esc(c.id)}">✏️ 修改</button>`} <button type="button" class="mini" style="color:#b3261e;border-color:#b3261e" data-wd="${esc(c.id)}" data-addr="${esc(c.addr)}" data-name="${esc(c.building || c.caseName || '')}">↩︎ 退斡旋</button> ${mineAll || !c.reporter || c.reporter === mineName ? `<button type="button" class="mini" style="color:#b3261e;border-color:#b3261e" data-del="${esc(c.id)}" data-name="${esc([c.caseName || c.building, c.addr].filter(Boolean).join('｜'))}">🗑 刪除案件</button>` : ''}` : ''}` : ''}</li>`).join('') : '<li><small>這個月還沒有案件</small></li>';
 }
-let mineAll = false, mineSec = false;   // 秘書、管理者、業務助理看全公司案件；發票／實登只有秘書、管理者
+let mineAll = false, mineSec = false, mineName = '';   // 秘書、管理者、業務助理看全公司案件；發票／實登只有秘書、管理者
 async function openMine(m) {
   show('vLoad'); $('#loadMsg').textContent = '讀取案件…';
   try {
     const r = await api('mine', { month: m });
     const cur = bym(new Date()), now = new Date(+cur.slice(0, 4), +cur.slice(5) - 1, 1), last = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     $('#mTabs').innerHTML = [ym(now), ym(last)].map(x => `<button data-m="${x}" class="${x === m ? 'on' : ''}">${+x.slice(5)} 月</button>`).join('');
-    mineAll = !!r.all; mineSec = r.sec !== undefined ? !!r.sec : !!r.all; mineCache = r.list; renderList('#mList', r.list);
+    mineName = r.name || ''; mineAll = !!r.all; mineSec = r.sec !== undefined ? !!r.sec : !!r.all; mineCache = r.list; renderList('#mList', r.list);
     const ok = r.list.filter(c => c.billed === true), wait = r.list.filter(c => c.billed === false), offs = r.list.filter(c => c.offer);
     const sum = ok.reduce((a, c) => a + Number(c.fee || 0), 0), wsum = wait.reduce((a, c) => a + Number(c.fee || 0), 0);
     $('#mSum').innerHTML = `${esc(m)} 業績（已入帳，25 號截止）：${r.all ? '全公司' : ''} ${ok.length} 件，服務費 ${money(sum)}` +
@@ -1015,7 +1015,11 @@ $('#mList').addEventListener('click', e => {
   const wd = e.target.closest('[data-wd]'); if (wd) { openWd(wd); return; }
   const dl = e.target.closest('[data-del]');
   if (dl) {
-    if (!confirm(`確定要刪除這個案件嗎？\n${dl.dataset.del}｜${dl.dataset.name}\n\n刪除後不計業績，秘書會收到通知。`)) return;
+    // 防呆：第一次按只會變成「再按一次確定刪除」，5 秒內再按才會跳出確認
+    if (!dl.dataset.arm) { dl.dataset.arm = '1'; const t0 = dl.textContent; dl.textContent = '⚠️ 再按一次確定刪除'; dl.style.background = '#b3261e'; dl.style.color = '#fff';
+      setTimeout(() => { if (dl.dataset.arm) { delete dl.dataset.arm; dl.textContent = t0; dl.style.background = ''; dl.style.color = '#b3261e'; } }, 5000); return; }
+    delete dl.dataset.arm;
+    if (!confirm(`確定要刪除這個案件嗎？\n${dl.dataset.del}｜${dl.dataset.name}\n\n刪除後不計業績，秘書和同案業務都會收到通知。`)) { dl.textContent = '🗑 刪除案件'; dl.style.background = ''; dl.style.color = '#b3261e'; return; }
     dl.disabled = true; dl.textContent = '刪除中…';
     api('del', { id: dl.dataset.del }).then(() => { dl.textContent = '已刪除 ✓'; setTimeout(() => openMine(bym(new Date())), 800); })
       .catch(err => { dl.disabled = false; dl.textContent = '🗑 刪除案件'; alert(err.message); });
