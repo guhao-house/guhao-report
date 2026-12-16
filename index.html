@@ -273,6 +273,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
     </details>
     <div class="lb" style="margin-top:10px">資料種類＊</div>
     <div class="lb" style="margin-top:10px">各別夾帶檔案（照片或 PDF，可一次選多個；沒有的不用選）</div>
+    <div class="note" id="oVid" style="margin-top:6px">🎥 <b>影片</b>請直接用 Google 雲端硬碟 App 上傳（檔案太大，系統傳不上去）。<br><button type="button" class="mini" id="oVidBtn" style="margin-top:6px">📂 打開「退租資料」資料夾</button></div>
     <div id="oKinds">
       <label class="okind">📄 終止契約書 <small class="mut" data-cnt></small><input type="file" data-k="終止契約書" accept="image/*,application/pdf" multiple></label>
       <label class="okind">💧 水電瓦斯結算單 <small class="mut" data-cnt></small><input type="file" data-k="水電瓦斯結算單" accept="image/*,application/pdf" multiple></label>
@@ -840,6 +841,7 @@ async function loadLinks(id) {
   try {
     const r = await api('outSubs', { folderId: id });
     oCase = r.case || null;
+    { const t = (r.subs || []).find(x => /退租/.test(x.name)); $('#oVidBtn').dataset.folder = t ? t.url : r.url; }
     $('#rfFee').value = oCase && oCase.fee ? oCase.fee : ''; $('#rfStart').value = oCase ? oCase.start : ''; $('#rfEnd').value = oCase ? oCase.end : '';
     $('#rfLeave').value = ymd(new Date()); $('#rfDue').value = ''; $('#rfNote').value = ''; $('#rfErr').textContent = ''; $('#rfGo').disabled = false; $('#rfGo').style.display = ''; $('#rfGo').textContent = '送出退費，產生請款同意書';
     $('#rfPhoto').value = ''; $('#rfPayName').value = ''; $('#rfPayBank').value = ''; $('#rfPayAcct').value = ''; $('#rfDone').style.display = 'none';
@@ -857,6 +859,7 @@ async function loadLinks(id) {
   } catch (e) { box.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
 }
 $('#oLinks').addEventListener('click', e => { const fo = e.target.closest('[data-folder]'); if (!fo) return; const u = fo.dataset.folder; try { if (!PREVIEW && liff.isInClient()) liff.openWindow({ url: u, external: true }); else window.open(u, '_blank'); } catch (err) { window.open(u, '_blank'); } });
+$('#oVidBtn').addEventListener('click', () => { const u = $('#oVidBtn').dataset.folder; if (!u) return; try { if (!PREVIEW && liff.isInClient()) liff.openWindow({ url: u, external: true }); else window.open(u, '_blank'); } catch (err) { window.open(u, '_blank'); } });
 $('#oDone').addEventListener('click', e => { const fo = e.target.closest('[data-folder]'); if (!fo) return; const u = fo.dataset.folder; try { if (!PREVIEW && liff.isInClient()) liff.openWindow({ url: u, external: true }); else window.open(u, '_blank'); } catch (err) { window.open(u, '_blank'); } });
 $('#oKinds').addEventListener('change', e => { const inp = e.target.closest('input[type=file]'); if (!inp) return; const c = inp.parentElement.querySelector('[data-cnt]'); c.textContent = inp.files.length ? `已選 ${inp.files.length} 個` : ''; });
 $('#oGo').addEventListener('click', async () => {
