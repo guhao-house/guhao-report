@@ -10,11 +10,11 @@
   const API_URL = 'https://script.google.com/macros/s/AKfycbz2sjl8nxVr0KVKZ14aZE07YXjItLHlp8EfuGH53nOjj5D0T7LjuWI1m7qfpk4-Pb7j/exec';
 </script>
 <style>
-:root{--g:#06c755;--ink:#1a1917;--mut:#6b665f;--line:#e2ded8;--bg:#f6f5f2;--red:#c8371e;--amber:#fff4d6}
+:root{color-scheme:light;--g:#e8b13a;--on:#1a1a1a;--gold:#8a5a00;--ink:#141414;--mut:#5e5a52;--line:#ddd6c8;--bg:#faf8f3;--red:#b3261e;--amber:#fbf1da}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;padding-bottom:env(safe-area-inset-bottom)}
-header{background:var(--ink);color:#fff;padding:14px 18px;padding-top:calc(14px + env(safe-area-inset-top))}
-header b{font-size:18px;display:block}header small{opacity:.7;font-size:13px}
+header{background:var(--ink);color:#fff;border-bottom:4px solid var(--g);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;padding-top:calc(14px + env(safe-area-inset-top))}
+header img{display:block;height:44px;width:auto;max-width:54vw;object-fit:contain;flex:0 1 auto;min-width:0}header div{flex:none;text-align:right;line-height:1.35}header b{font-size:min(16px,4.2vw);display:block;white-space:nowrap}header small{opacity:.85;font-size:13px;display:block;max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 main{padding:14px 16px 40px;max-width:560px;margin:auto}
 .v{display:none}.v.on{display:block}
 h2{font-size:20px;margin:6px 0 12px}
@@ -32,16 +32,16 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:5px}
 .seg button{border:0;border-inline-end:1px solid var(--line);padding:10px 4px;background:var(--bg);font:inherit;font-size:15px;font-weight:700;min-height:44px}
 .seg button:last-child{border-inline-end:0}
-.seg button.on{background:var(--g);color:#fff}
+.seg button.on{background:var(--g);color:var(--on)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chips label{display:inline-flex;align-items:center;gap:6px;margin:0;padding:7px 11px;border:1px solid var(--line);border-radius:99px;background:var(--bg);font-weight:500;font-size:14px}
-.chips input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--g)}
+.chips input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--ink)}
 .note{background:var(--amber);border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px}
 .note.red{background:#fde2dd;color:#8a1f12}
 details.sec>summary{font-weight:700;cursor:pointer;list-style:none}
 details.sec>summary::after{content:"＋";float:right;color:var(--mut)}
 details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{content:"－"}
-.btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font:inherit;font-size:17px;font-weight:800;background:var(--g);color:#fff;margin-top:8px}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font:inherit;font-size:17px;font-weight:800;background:var(--g);color:var(--on);margin-top:8px}
 .btn.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}
 .btn:disabled{opacity:.5}
 .err{color:var(--red);font-size:14px;min-height:20px;margin:6px 0;font-weight:600}
@@ -52,7 +52,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
 .list b{display:block}.list small{color:var(--mut)}
 .tag{font-size:12px;border-radius:99px;padding:1px 8px;border:1px solid var(--line);margin-inline-end:4px;white-space:nowrap}
 .seg.wrap{display:grid;grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}.seg.wrap button{border-bottom:1px solid var(--line)}.seg.wrap button:nth-child(2n){border-inline-end:0}
-.mini{border:1px solid var(--g);color:var(--g);background:#fff;border-radius:99px;padding:4px 12px;font:inherit;font-size:13px;font-weight:700;margin-top:6px}
+.mini{border:1px solid var(--gold);color:var(--gold);background:#fff;border-radius:99px;padding:4px 12px;font:inherit;font-size:13px;font-weight:700;margin-top:6px}
 .tag.p{color:var(--red);border-color:var(--red)}
 .big{font-size:30px;font-weight:900;margin:4px 0}
 .mut{color:var(--mut);font-size:14px}
@@ -61,20 +61,22 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
 .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .spin{width:36px;height:36px;border:4px solid var(--line);border-top-color:var(--g);border-radius:50%;margin:60px auto 16px;animation:r 1s linear infinite}
 @keyframes r{to{transform:rotate(360deg)}}
-.ok{width:64px;height:64px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;font-size:34px;margin:24px auto 8px}
+.ok{width:64px;height:64px;border-radius:50%;background:var(--g);color:var(--on);display:grid;place-items:center;font-size:34px;margin:24px auto 8px}
 .nav{display:flex;gap:8px;margin-top:14px}.nav .btn{margin:0}
 .hide{display:none!important}
 .sticky{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:16px 0 calc(8px + env(safe-area-inset-bottom))}
-.roc{font-size:13px;color:#0a7a3d;font-weight:600;margin:4px 2px 0}
+.roc{font-size:13px;color:var(--gold);font-weight:600;margin:4px 2px 0}
+.vals{margin:32px 0 12px}.vals p{font-size:15px;color:var(--mut);margin:0 0 4px}.vals ol{list-style:none;margin:0;padding:0;border-top:3px solid var(--g)}.vals li{padding:16px 0;border-bottom:1px solid var(--line);font:700 21px/1.4 "Noto Serif TC","Noto Serif CJK TC","Songti TC","PMingLiU",serif}
+:focus-visible{outline:3px solid var(--g);outline-offset:2px}
 .okind{display:block;border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px;font-weight:700}
 .okind input{margin-top:6px;font-weight:400}
 </style>
 </head>
 <body>
-<header><b>固豪成交回報</b><small id="who">載入中…</small></header>
+<header><img alt="GOOD HOUSE 固豪不動產外商租賃" src="data:image/png;base64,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"><div><b>成交回報</b><small id="who">載入中…</small></div></header>
 <main>
 
-<section class="v on" id="vLoad"><div class="spin"></div><p class="mut" style="text-align:center" id="loadMsg">連線中…</p></section>
+<section class="v on" id="vLoad"><div class="spin"></div><p class="mut" style="text-align:center" id="loadMsg">連線中…</p><div class="vals"><p>固豪三大核心價值</p><ol><li>誠信，是我們唯一的通行證</li><li>用專業，把複雜變簡單</li><li>共好，才能走得更遠</li></ol></div></section>
 
 <section class="v" id="vBind">
   <h2>第一次使用，請綁定</h2>
@@ -82,14 +84,16 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
   <label>綁定碼<input id="bCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
   <div class="err" id="bErr"></div>
   <button class="btn" id="bGo">綁定</button>
+  <div class="vals"><p>固豪三大核心價值</p><ol><li>誠信，是我們唯一的通行證</li><li>用專業，把複雜變簡單</li><li>共好，才能走得更遠</li></ol></div>
 </section>
 
 <section class="v" id="vForm">
   <h2 id="fTitle">物件成交紀錄單</h2>
   <div class="note">資料需完整填寫並備齊相關文件，資料不齊全或案件有爭議，將不列入業績計算。</div>
+  <button type="button" class="btn alt goUtil" style="margin-bottom:10px">💧 水電瓦斯結算</button>
   <button type="button" class="btn alt" id="goOffer" style="margin-bottom:10px">💰 只收到斡旋金、還沒成交？按這裡「收斡旋」</button>
   <div class="sec" id="offerBar" style="display:none;border:1px solid #c99a2e;background:#fff8e6"></div>
-  <div class="sec" id="draftBar" style="display:none;border:1px solid var(--g);background:#effaf2"></div>
+  <div class="sec" id="draftBar" style="display:none;border:1px solid var(--g);background:var(--amber)"></div>
   <form id="form" novalidate>
 
   <div class="sec">
@@ -224,6 +228,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
   <div class="sec" id="dCard"></div>
   <button class="btn" id="dAgain">再回報一筆</button>
   <button class="btn alt" data-close>關閉</button>
+  <div class="vals"><p>固豪三大核心價值</p><ol><li>誠信，是我們唯一的通行證</li><li>用專業，把複雜變簡單</li><li>共好，才能走得更遠</li></ol></div>
 </section>
 
 <section class="v" id="vMine">
@@ -233,6 +238,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
   <ul class="list" id="mList"></ul>
   <div class="nav"><button class="btn" data-go="form">回報案件</button></div>
   <button class="btn alt" id="goOffer2" style="margin-top:8px">💰 收斡旋（還沒成交）</button>
+  <button type="button" class="btn alt goUtil" style="margin-top:8px">💧 水電瓦斯結算</button>
   <button class="btn alt" id="goOut" style="margin-top:8px">🏠 退租上傳（終止契約書、水電瓦斯結算單）</button>
 </section>
 
@@ -752,8 +758,8 @@ function renderList(sel, list) {
     ${sel === '#mList' && c.pending && me && c.pending === me.name && c.editable ? `<br><button type="button" class="mini" style="background:#b3261e;color:#fff;border-color:#b3261e" data-edit="${esc(c.id)}">📝 補填資料</button>` : ''}
     ${sel === '#mList' && c.mgmtUrl ? `<br><button type="button" class="mini" data-folder="${esc(c.mgmtUrl)}">📂 代管資料夾</button>` : ''}${sel === '#mList' && c.folderUrl ? `<br><button type="button" class="mini" data-folder="${esc(c.folderUrl)}">📂 雲端資料夾</button> <button type="button" class="mini" data-placed="${esc(c.id)}">✅ 已放好檔案</button>` : ''}
     ${sel === '#mList' && mineSec ? `<br><button type="button" class="mini" data-sec="${esc(c.id)}">🧾 發票／實登${c.invDev || c.invMkt || c.regNo ? ' ✓' : ''}</button>` : ''}
-    ${sel === '#mList' && c.cc ? `<br><button type="button" class="mini" style="background:var(--g);color:#fff" data-cc="${esc(c.id)}">🖨 列印成交紀錄單</button>` : ''}
-    ${sel === '#mList' ? `<br><button type="button" class="mini" data-att="${esc(c.id)}" data-addr="${esc(c.addr)}" data-type="${esc(c.type)}">＋補單據</button>${c.offer ? `<br><button type="button" class="mini" style="background:var(--g);color:#fff;border-color:var(--g)" data-edit="${esc(c.id)}">✅ 斡旋成立 → 補成交資料</button>` : ''}${c.editable ? `${c.offer ? '' : ` <button type="button" class="mini" data-edit="${esc(c.id)}">✏️ 修改</button>`} <button type="button" class="mini" style="color:#b3261e;border-color:#b3261e" data-wd="${esc(c.id)}" data-addr="${esc(c.addr)}" data-name="${esc(c.building || c.caseName || '')}">↩︎ 退斡旋</button> ${mineAll || !c.reporter || c.reporter === mineName ? `<button type="button" class="mini" style="color:#b3261e;border-color:#b3261e" data-del="${esc(c.id)}" data-name="${esc([c.caseName || c.building, c.addr].filter(Boolean).join('｜'))}">🗑 刪除案件</button>` : ''}` : ''}` : ''}</li>`).join('') : '<li><small>這個月還沒有案件</small></li>';
+    ${sel === '#mList' && c.cc ? `<br><button type="button" class="mini" style="background:var(--g);color:var(--on)" data-cc="${esc(c.id)}">🖨 列印成交紀錄單</button>` : ''}
+    ${sel === '#mList' ? `<br><button type="button" class="mini" data-att="${esc(c.id)}" data-addr="${esc(c.addr)}" data-type="${esc(c.type)}">＋補單據</button>${c.offer ? `<br><button type="button" class="mini" style="background:var(--g);color:var(--on);border-color:var(--g)" data-edit="${esc(c.id)}">✅ 斡旋成立 → 補成交資料</button>` : ''}${c.editable ? `${c.offer ? '' : ` <button type="button" class="mini" data-edit="${esc(c.id)}">✏️ 修改</button>`} <button type="button" class="mini" style="color:#b3261e;border-color:#b3261e" data-wd="${esc(c.id)}" data-addr="${esc(c.addr)}" data-name="${esc(c.building || c.caseName || '')}">↩︎ 退斡旋</button> ${mineAll || !c.reporter || c.reporter === mineName ? `<button type="button" class="mini" style="color:#b3261e;border-color:#b3261e" data-del="${esc(c.id)}" data-name="${esc([c.caseName || c.building, c.addr].filter(Boolean).join('｜'))}">🗑 刪除案件</button>` : ''}` : ''}` : ''}</li>`).join('') : '<li><small>這個月還沒有案件</small></li>';
 }
 let mineAll = false, mineSec = false, mineName = '';   // 秘書、管理者、業務助理看全公司案件；發票／實登只有秘書、管理者
 async function openMine(m) {
@@ -776,6 +782,9 @@ function openOut() {
   oFolder = null; $('#oQ').value = ''; $('#oList').innerHTML = ''; $('#oUp').style.display = 'none'; show('vOut');
 }
 $('#goOut').addEventListener('click', openOut);
+// 水電瓦斯結算系統（另一個系統，用同一份 LINE 綁定登入），在 LINE 裡開新視窗，這邊填到一半的內容不受影響
+const UTIL_URL = 'https://script.google.com/macros/s/AKfycbzRIP00AkVvkVWI26CdpGNU_xHPWBdit6UnHKInLb8mKGKBg7IZ5QLVh68Pq-YWIhwsfw/exec';
+document.querySelectorAll('.goUtil').forEach(b => b.addEventListener('click', () => { try { if (!PREVIEW && liff.isInClient()) liff.openWindow({ url: UTIL_URL, external: false }); else window.open(UTIL_URL, '_blank'); } catch (err) { window.open(UTIL_URL, '_blank'); } }));
 $('#oBack').addEventListener('click', () => openMine(bym(new Date())));
 async function oSearch(older) {
   const b = $('#oFind'); b.disabled = true; b.textContent = '搜尋中…'; $('#oList').innerHTML = '<li class="mut">搜尋中…</li>';
