@@ -352,6 +352,20 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
   <div id="ofDone" style="display:none"></div>
 </section>
 
+<section class="v" id="vTax">
+  <h2>🏛 房屋稅變更證明</h2>
+  <div class="sec"><b id="txCase"></b><div class="mut" id="txAddr"></div></div>
+  <div class="sec">
+    <div class="note">到稅捐稽徵處辦好房屋稅變更後，上傳證明（照片或 PDF）。上傳後代管案件才能結案，開發、行銷會收到通知，提醒他們把證明傳給房東。</div>
+    <label>證明檔案＊ <small>（可一次選多個）</small><input id="txFiles" type="file" accept="image/*,application/pdf" multiple></label>
+    <label style="margin-top:10px">備註<input id="txNote" placeholder="例：12/18 辦理，稅籍編號 xxxx"></label>
+  </div>
+  <div class="err" id="txErr"></div>
+  <button class="btn" id="txGo">上傳並完成</button>
+  <button class="btn alt" id="txBack">返回我的案件</button>
+  <div id="txDone" style="display:none"></div>
+</section>
+
 <section class="v" id="vFf">
   <h2>沒收訂金</h2>
   <div class="sec"><b id="fCase"></b><div class="mut" id="fAddr"></div></div>
@@ -565,8 +579,9 @@ function fakeApi(action, extra) {
   if (action === 'me' || action === 'bind') return { ok: true, bound: true, name: '王崇宇', role: '管理者', staff };
   if (action === 'submit') return { ok: true, id: 'GH2612-002（預覽）', feeL: extra.data.feeL, feeT: extra.data.feeT, hasPhoto: !!extra.data.photo };
   if (action === 'invLookup') return extra.name === '林房東' ? { ok: true, found: true, telMatch: false, id: 'GH2611-005', date: '2026-11-20', inv: '載具', carrier: '/ABC1234', mail: 'lin@example.com', tax: '' } : { ok: true, found: false };
+  if (action === 'taxProof') return { ok: true, id: extra.id, url: 'https://drive.google.com/x', n: extra.files.length };
   if (action === 'forfeit') return { ok: true, id: extra.id, amt: extra.amt, half: Math.round(extra.amt / 2), owner: extra.amt - Math.round(extra.amt / 2), landlord: '林房東' };
-  if (action === 'mine') return { ok: true, month: extra.month, all: !extra.own, list: [{ id: 'GH2612-020', type: '成交', addr: '左營區至真路501號7樓之8', building: '星潮', fee: 0, date: '', role: '開發', billed: null, editable: true, docs: 1, offer: { amt: 25000, date: '2026-12-14', pay: '現金' } }, { id: 'GH2612-001', type: '成交', addr: '左營區博愛二路322號7樓之15', fee: 37500, stL: '已入帳', stT: '已入帳', date: '2026-12-05', role: '開發', docs: 0, caseName: '築硯', building: '築硯A棟', editable: true, cc: true, people: '開 王崇宇｜銷 陳琬尹', invDev: 'AB-12345678', folderUrl: 'https://drive.google.com/drive/folders/x' }], confirmed: null };
+  if (action === 'mine') return { ok: true, month: extra.month, all: !extra.own, list: [{ id: 'GH2612-020', type: '成交', addr: '左營區至真路501號7樓之8', building: '星潮', fee: 0, date: '', role: '開發', billed: null, editable: true, docs: 1, offer: { amt: 25000, date: '2026-12-14', pay: '現金' } }, { id: 'GH2612-001', type: '成交', addr: '左營區博愛二路322號7樓之15', fee: 37500, stL: '已入帳', stT: '已入帳', date: '2026-12-05', role: '開發', docs: 0, caseName: '築硯', building: '築硯A棟', editable: true, cc: true, people: '開 王崇宇｜銷 陳琬尹', invDev: 'AB-12345678', folderUrl: 'https://drive.google.com/drive/folders/x' }, { id: 'GH2612-030', type: '代管', addr: '鼓山區明華路358號14樓1', building: 'J-modern', fee: 0, date: '2026-12-16', role: '開發', docs: 1, editable: true, people: '開 王崇宇｜銷 王崇宇', houseTax: { st: '待辦', date: '', by: '', url: '' } }], confirmed: null };
   if (action === 'outSearch') return { ok: true, scope: extra.older ? 'all' : 'recent', olderCount: extra.older ? 0 : 3, own: true, list: [{ name: '美術大悅-鼓山區美術東二路100號5樓(開王崇宇銷陳琬尹)【現況2025】', id: 'F1', ym: '2025-03', tag: '現況' }, { name: '美術大悅-鼓山區美術東二路100號5樓(開王崇宇銷)【續約2026】', id: 'F2', ym: '2026-03', tag: '續約' }], more: 0 };
   if (action === 'refund') return { ok: true, refund: 19125, pdfUrl: 'https://drive.google.com/' };
   if (action === 'outSubs') return { ok: true, case: { id: 'GH2605-003', type: '續約', fee: 27000, feeLabel: '出租方服務費', start: '2026-05-15', end: '2028-05-14' }, url: 'https://drive.google.com/', subs: [{ name: '1.原合約', url: 'u1', count: 2 }, { name: '2.續約合約', url: 'u2', count: 1 }, { name: '3.退租資料', url: 'u3', count: 0 }, { name: '4.收款資料', url: 'u4', count: 1 }], extra: [], orig: { name: '星潮-左營區至真路501號7樓8(開宇銷葉)【現況2025】', ym: '2025-05', url: 'o', subs: [{ name: '1.合約書', url: 'a', count: 3 }, { name: '2.現況照片', url: 'b', count: 152 }, { name: '3.證件', url: 'c', count: 2 }, { name: '4.水電瓦斯', url: 'd', count: 4 }, { name: '5.退租資料', url: 'e', count: 0 }] }, renews: [{ name: '續約2026', ym: '2026-03', url: 'r', subs: [] }] };
@@ -823,6 +838,9 @@ function renderList(sel, list) {
     <br><small>${esc(c.id)}｜${esc(c.date)}｜服務費 ${money(c.fee)}｜單據 ${Number(c.docs || 0)} 張</small>
     ${sel === '#mList' && c.pending && me && c.pending === me.name && c.editable ? `<br><button type="button" class="mini" style="background:#b3261e;color:#fff;border-color:#b3261e" data-edit="${esc(c.id)}">📝 補填資料</button>` : ''}
     ${sel === '#mList' && c.mgmtUrl ? `<br><button type="button" class="mini" data-folder="${esc(c.mgmtUrl)}">📂 代管資料夾</button>` : ''}${sel === '#mList' && c.folderUrl ? `<br><button type="button" class="mini" data-folder="${esc(c.folderUrl)}">📂 雲端資料夾</button> <button type="button" class="mini" data-placed="${esc(c.id)}">✅ 已放好檔案</button>` : ''}
+    ${c.houseTax ? `<br><span class="tag" style="${c.houseTax.st === '已完成' ? '' : 'color:#b3261e;border-color:#b3261e'}">🏛 房屋稅變更：${c.houseTax.st === '已完成' ? '已完成 ' + esc((c.houseTax.date || '').slice(5)) : '待秘書辦理（未完成不能結案）'}</span>` +
+      (sel === '#mList' && c.houseTax.st !== '已完成' && mineSec ? `<br><button type="button" class="mini" style="background:#b3261e;color:#fff;border-color:#b3261e" data-tax="${esc(c.id)}" data-addr="${esc(c.addr)}" data-name="${esc(c.building || c.caseName || '')}">🏛 上傳房屋稅變更證明</button>` : '') +
+      (sel === '#mList' && c.houseTax.url ? `<br><button type="button" class="mini" data-folder="${esc(c.houseTax.url.split('（')[0])}">📄 房屋稅變更證明（傳給房東）</button>` : '') : ''}
     ${sel === '#mList' && mineSec ? `<br><button type="button" class="mini" data-sec="${esc(c.id)}">🧾 發票／實登${c.invDev || c.invMkt || c.regNo ? ' ✓' : ''}</button>` : ''}
     ${sel === '#mList' && c.cc ? `<br><button type="button" class="mini" style="background:var(--g);color:var(--on)" data-cc="${esc(c.id)}">🖨 列印成交紀錄單</button>` : ''}
     ${sel === '#mList' ? `<br><button type="button" class="mini" data-att="${esc(c.id)}" data-addr="${esc(c.addr)}" data-type="${esc(c.type)}">＋補單據</button>${c.offer ? `<br><button type="button" class="mini" style="background:var(--g);color:var(--on);border-color:var(--g)" data-edit="${esc(c.id)}">✅ 斡旋成立 → 補成交資料</button>` : ''}${c.editable ? `${c.offer ? '' : ` <button type="button" class="mini" data-edit="${esc(c.id)}">✏️ 修改</button>`} <button type="button" class="mini" style="color:#b3261e;border-color:#b3261e" data-wd="${esc(c.id)}" data-addr="${esc(c.addr)}" data-name="${esc(c.building || c.caseName || '')}">↩︎ 退斡旋</button> ${!c.offer && c.type === '成交' ? `<button type="button" class="mini" style="color:#8a5a00;border-color:#8a5a00" data-ff="${esc(c.id)}" data-addr="${esc(c.addr)}" data-name="${esc(c.building || c.caseName || '')}">💸 沒收訂金</button> ` : ''}${mineAll || !c.reporter || c.reporter === mineName ? `<button type="button" class="mini" style="color:#b3261e;border-color:#b3261e" data-del="${esc(c.id)}" data-name="${esc([c.caseName || c.building, c.addr].filter(Boolean).join('｜'))}">🗑 刪除案件</button>` : ''}` : ''}` : ''}</li>`).join('') : '<li><small>這個月還沒有案件</small></li>';
@@ -1122,12 +1140,35 @@ $('#ffGo').addEventListener('click', async () => {
   } catch (err) { $('#ffErr').textContent = err.message; b.disabled = false; b.textContent = '確定沒收訂金'; }
 });
 
+/* ---- 房屋稅變更證明（秘書） ---- */
+let txId = '', txMonth = '';
+function openTax(b) {
+  txId = b.dataset.tax; txMonth = ($('#mTabs .on') || {}).dataset?.m || ym(new Date());
+  $('#txCase').textContent = txId + (b.dataset.name ? '｜' + b.dataset.name : ''); $('#txAddr').textContent = b.dataset.addr;
+  $('#txFiles').value = ''; $('#txNote').value = ''; $('#txErr').textContent = ''; $('#txDone').style.display = 'none';
+  $('#txGo').style.display = ''; $('#txGo').disabled = false; $('#txGo').textContent = '上傳並完成';
+  show('vTax');
+}
+$('#txBack').addEventListener('click', () => openMine(txMonth));
+$('#txGo').addEventListener('click', async () => {
+  const fs = [...$('#txFiles').files].slice(0, 10);
+  if (!fs.length) { $('#txErr').textContent = '請選擇證明檔案'; return; }
+  const b = $('#txGo'); b.disabled = true; b.textContent = '上傳中…'; $('#txErr').textContent = '';
+  try {
+    const files = []; for (const f of fs) files.push(await prep(f));
+    const r = await api('taxProof', { id: txId, files, note: $('#txNote').value.trim() });
+    b.style.display = 'none'; const box = $('#txDone'); box.style.display = '';
+    box.innerHTML = `<div class="sec"><b>${esc(r.id)} 房屋稅變更已完成 ✓</b><p class="mut">已上傳 ${r.n} 個檔案。開發、行銷已收到通知，會把證明傳給房東。</p></div>`;
+  } catch (err) { $('#txErr').textContent = err.message; b.disabled = false; b.textContent = '上傳並完成'; }
+});
+
 /* ---- 補單據 ---- */
 let aId = '', aMonth = '';
 $('#mList').addEventListener('click', e => {
   const ed = e.target.closest('[data-edit]'); if (ed) { openEdit(ed.dataset.edit); return; }
   const wd = e.target.closest('[data-wd]'); if (wd) { openWd(wd); return; }
   const ff = e.target.closest('[data-ff]'); if (ff) { openFf(ff); return; }
+  const tx = e.target.closest('[data-tax]'); if (tx) { openTax(tx); return; }
   const dl = e.target.closest('[data-del]');
   if (dl) {
     // 防呆：第一次按只會變成「再按一次確定刪除」，5 秒內再按才會跳出確認
