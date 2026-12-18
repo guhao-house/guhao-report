@@ -977,7 +977,7 @@ async function openDash(m) {
           <td>${money(t.month.actual.fee)}<br><small>${gm ? '目標 ' + money(gm.fee) + '｜<b>' + gPct(t.month.actual.fee, gm.fee) + '</b>' : '未設定'}</small></td>
           <td>${money(t.year.actual.fee)}<br><small>${gy ? '目標 ' + money(gy.fee) + '｜<b>' + gPct(t.year.actual.fee, gy.fee) + '</b>' : '未設定'}</small></td>
           <td>${t.year.actual.dev}／${t.year.actual.mkt}<br><small>${gy ? `目標 ${gy.dev || 0}／${gy.mkt || 0}` : ''}</small></td></tr>`; }).join('') + '</table>' +
-      `<small class="mut" style="display:block;margin-top:6px">依 ${yy} 已入帳總業績排名。系統 12/6 才上線，${r.year === '2026' ? '2026 全年數字只含 12 月；115 年 1–11 月實績請看設定畫面裡的參考值。' : ''}</small>` +
+      `<small class="mut" style="display:block;margin-top:6px">依 ${yy} 已入帳總業績排名。${r.year === '2026' ? '2026 全年＝1–11 月（張啟忠表）＋12 月（系統）。' : ''}</small>` +
       (showNext && r.canSet ? `<div class="note" style="margin-top:10px">📅 12 月了：按「🎯 設定」可以先設定 <b>${nextY} 全年</b>目標。</div>` : '');
     show('vDash');
   } catch (e) { fail(e.message); }
