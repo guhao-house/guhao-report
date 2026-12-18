@@ -65,6 +65,15 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
 .nav{display:flex;gap:8px;margin-top:14px}.nav .btn{margin:0}
 .hide{display:none!important}
 .sticky{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:16px 0 calc(8px + env(safe-area-inset-bottom))}
+.gbar{position:relative;height:10px;background:#eee8dc;border-radius:99px;overflow:hidden;margin:4px 0 2px}.gbar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}.gbar .p{background:#f3dfa8}.gbar .a{background:var(--g)}
+.grow{margin:10px 0}.grow small{color:var(--mut)}.gst{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;margin-left:6px;border:1px solid}
+.qhead{display:flex;align-items:center;gap:10px;background:#141414;color:#fff;border-radius:12px;padding:10px 12px;margin:8px 0}.qhead .lv{font-size:30px;line-height:1}.qhead b{color:var(--g)}
+.quest{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff;position:relative}.quest.done{border-color:var(--g);background:#fffaf0}
+.quest .qt{display:flex;justify-content:space-between;align-items:center;font-weight:800}.quest .qr{font-size:13px;color:var(--mut);margin-top:2px}
+.qbar{position:relative;height:14px;background:#eee8dc;border-radius:99px;margin:8px 0 4px;overflow:visible}.qbar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;width:0;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.qbar .p{background:#f3dfa8}.qbar .a{background:linear-gradient(90deg,#e8b13a,#f5c75a)}.qbar s{position:absolute;top:-5px;width:2px;height:24px;background:transparent;text-decoration:none;font-size:13px;margin-left:-7px;line-height:24px}
+.quest.done .qt span{animation:pop .6s ease}@keyframes pop{0%{transform:scale(.3)}70%{transform:scale(1.3)}100%{transform:scale(1)}}
+.gtbl{width:100%;border-collapse:collapse;font-size:13px}.gtbl td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}
 .roc{font-size:13px;color:var(--gold);font-weight:600;margin:4px 2px 0}
 .vals{margin:32px 0 12px}.vals p{font-size:15px;color:var(--mut);margin:0 0 4px}.vals ol{list-style:none;margin:0;padding:0;border-top:3px solid var(--g)}.vals li{padding:16px 0;border-bottom:1px solid var(--line);font:700 21px/1.4 "Noto Serif TC","Noto Serif CJK TC","Songti TC","PMingLiU",serif}
 :focus-visible{outline:3px solid var(--g);outline-offset:2px}
@@ -235,11 +244,13 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
   <h2>我的案件</h2>
   <div class="tabs" id="mTabs"></div>
   <div class="sec"><div class="mut" id="mSum"></div></div>
+  <div class="sec" id="goalBox" style="display:none"></div>
   <ul class="list" id="mList"></ul>
   <div class="nav"><button class="btn" data-go="form">回報案件</button></div>
   <button class="btn alt" id="goOffer2" style="margin-top:8px">💰 收斡旋（還沒成交）</button>
   <button type="button" class="btn alt goUtil" style="margin-top:8px">💧 水電瓦斯結算</button>
   <button class="btn alt" id="goOut" style="margin-top:8px">🏠 退租上傳（終止契約書、水電瓦斯結算單）</button>
+  <button class="btn alt" id="goDash" style="margin-top:8px;display:none">📊 主管儀表板（業績目標）</button>
 </section>
 
 <section class="v" id="vOut">
@@ -350,6 +361,30 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
   <button class="btn" id="ofGo">送出收斡旋</button>
   <button class="btn alt" id="ofBack">返回</button>
   <div id="ofDone" style="display:none"></div>
+</section>
+
+<section class="v" id="vDash">
+  <h2>📊 主管儀表板</h2>
+  <div class="tabs" id="dTabs"></div>
+  <div class="sec" id="dCo"></div>
+  <div class="sec"><b>👥 團隊排名與目標</b><div id="dTeam" style="margin-top:8px"></div></div>
+  <button class="btn alt" id="dBack">返回我的案件</button>
+</section>
+
+<section class="v" id="vGoal">
+  <h2 id="gTitle">🎯 業績目標</h2>
+  <div class="tabs" id="gPer" style="margin-bottom:10px"></div>
+  <div class="sec" id="gRef" style="background:var(--amber)"></div>
+  <div class="sec">
+    <div class="two"><label>總業績（服務費＋代管費）<input id="g_fee" inputmode="numeric" placeholder="0"></label><label>其中代管費<input id="g_mgmt" inputmode="numeric" placeholder="0"></label></div>
+    <div class="two"><label>成交件數<input id="g_deal" inputmode="decimal" placeholder="0"></label><label>代管件數<input id="g_mg" inputmode="decimal" placeholder="0"></label></div>
+    <div class="two"><label>開發件數<input id="g_dev" inputmode="decimal" placeholder="0"></label><label>行銷件數<input id="g_mkt" inputmode="decimal" placeholder="0"></label></div>
+    <button type="button" class="mini" id="gSug" style="display:none">套用系統建議</button>
+    <label style="margin-top:10px">說明（選填，業務會看到）<input id="gNote" placeholder="例：116 年重點：開發社區、提高續約率"></label>
+  </div>
+  <div class="err" id="gErr"></div>
+  <button class="btn" id="gGo">儲存目標</button>
+  <button class="btn alt" id="gBack">返回主管儀表板</button>
 </section>
 
 <section class="v" id="vTax">
@@ -580,6 +615,10 @@ function fakeApi(action, extra) {
   if (action === 'submit') return { ok: true, id: 'GH2612-002（預覽）', feeL: extra.data.feeL, feeT: extra.data.feeT, hasPhoto: !!extra.data.photo };
   if (action === 'invLookup') return extra.name === '林房東' ? { ok: true, found: true, telMatch: false, id: 'GH2611-005', date: '2026-11-20', inv: '載具', carrier: '/ABC1234', mail: 'lin@example.com', tax: '' } : { ok: true, found: false };
   if (action === 'taxProof') return { ok: true, id: extra.id, url: 'https://drive.google.com/x', n: extra.files.length };
+  if (action === 'goals') { const v = (f, d, m) => ({ fee: f, mgmt: 0, deal: d, mg: 0, dev: m, mkt: 1 }); const G = (st, f) => ({ status: st, vals: { fee: f, mgmt: 0, deal: 4, mg: 0, dev: 8, mkt: 3 }, note: '' });
+    const P = nm => ({ name: nm, month: { goal: G('已核准', 150000), actual: v(118000, 4.5, 3), proj: v(132000, 3, 6), suggest: { fee: 160000, mgmt: 0, deal: 4, mg: 0, dev: 8, mkt: 4 } }, year: { goal: G('已核准', 2000000), actual: v(1950000, 30, 95), proj: v(2014000, 31.5, 98) }, next: null, ref: { actual: { dev: 75, mkt: 2.5, fee: 2225140 }, goal: { fee: 2000000, dev: 100, mkt: 15 } } });
+    return { ok: true, month: extra.month, year: extra.month.slice(0, 4), canSet: true, canReview: false, mine: P('王崇宇'), team: [P('王崇宇'), Object.assign(P('葉庭妤'), { month: { goal: G('待核准', 120000), actual: v(40000, 1, 2), proj: v(90000, 2, 4) }, year: P('x').year })], company: { month: P('x').month, year: P('x').year } }; }
+  if (action === 'goalSave' || action === 'goalReview') return { ok: true, status: '待核准' };
   if (action === 'forfeit') return { ok: true, id: extra.id, amt: extra.amt, half: Math.round(extra.amt / 2), owner: extra.amt - Math.round(extra.amt / 2), landlord: '林房東' };
   if (action === 'mine') return { ok: true, month: extra.month, all: !extra.own, list: [{ id: 'GH2612-020', type: '成交', addr: '左營區至真路501號7樓之8', building: '星潮', fee: 0, date: '', role: '開發', billed: null, editable: true, docs: 1, offer: { amt: 25000, date: '2026-12-14', pay: '現金' } }, { id: 'GH2612-001', type: '成交', addr: '左營區博愛二路322號7樓之15', fee: 37500, stL: '已入帳', stT: '已入帳', date: '2026-12-05', role: '開發', docs: 0, caseName: '築硯', building: '築硯A棟', editable: true, cc: true, people: '開 王崇宇｜銷 陳琬尹', invDev: 'AB-12345678', folderUrl: 'https://drive.google.com/drive/folders/x' }, { id: 'GH2612-030', type: '代管', addr: '鼓山區明華路358號14樓1', building: 'J-modern', fee: 0, date: '2026-12-16', role: '開發', docs: 1, editable: true, people: '開 王崇宇｜銷 王崇宇', houseTax: { st: '待辦', date: '', by: '', url: '' } }], confirmed: null };
   if (action === 'outSearch') return { ok: true, scope: extra.older ? 'all' : 'recent', olderCount: extra.older ? 0 : 3, own: true, list: [{ name: '美術大悅-鼓山區美術東二路100號5樓(開王崇宇銷陳琬尹)【現況2025】', id: 'F1', ym: '2025-03', tag: '現況' }, { name: '美術大悅-鼓山區美術東二路100號5樓(開王崇宇銷)【續約2026】', id: 'F2', ym: '2026-03', tag: '續約' }], more: 0 };
@@ -628,6 +667,7 @@ function route() {
   if (view === 'cc' && p.get('id')) return openCC(p.get('id'));
   if (view === 'edit' && p.get('id')) return openEdit(p.get('id'));
   if (view === 'out') return openOut();
+  if (view === 'dash') return openDash(bym(new Date()));
   if (view === 'offer') return openOffer();
   if (view === 'confirm') return openConfirm(p.get('m') || ym(new Date(new Date().setDate(0))));
   openForm(p.get('type'), p.get('addr') || '', p.get('district') || '');
@@ -851,15 +891,129 @@ async function openMine(m) {
   try {
     const r = await api('mine', { month: m });
     const cur = bym(new Date()), now = new Date(+cur.slice(0, 4), +cur.slice(5) - 1, 1), last = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    $('#mTabs').innerHTML = [ym(now), ym(last)].map(x => `<button data-m="${x}" class="${x === m ? 'on' : ''}">${+x.slice(5)} 月</button>`).join('');
+    $('#mTabs').innerHTML = [ym(last), ym(now)].map(x => `<button data-m="${x}" class="${x === m ? 'on' : ''}">${x.slice(0, 4) !== ym(now).slice(0, 4) ? x.slice(0, 4) + ' 年 ' : ''}${+x.slice(5)} 月${x === ym(now) ? '（本期）' : ''}</button>`).join('');   // 舊的在左、本期在右；跨年時舊的那顆加年份
     mineName = r.name || ''; mineAll = !!r.all; mineSec = r.sec !== undefined ? !!r.sec : !!r.all; mineCache = r.list; renderList('#mList', r.list);
     const ok = r.list.filter(c => c.billed === true), wait = r.list.filter(c => c.billed === false), offs = r.list.filter(c => c.offer);
     const sum = ok.reduce((a, c) => a + Number(c.fee || 0), 0), wsum = wait.reduce((a, c) => a + Number(c.fee || 0), 0);
     $('#mSum').innerHTML = `${esc(m)} 業績（已入帳，25 號截止）：${r.all ? '全公司' : ''} ${ok.length} 件，服務費 ${money(sum)}` +
-      (wait.length ? `<br>尚未入帳：${wait.length} 件，服務費 ${money(wsum)}（入帳後才計入）` : '') + (offs.length ? `<br>斡旋中：${offs.length} 件，斡旋金 ${money(offs.reduce((a, c) => a + Number(c.offer.amt || 0), 0))}（成立後才算成交）` : '') + (r.confirmed ? `<br>月結：${esc(r.confirmed.result)}（${esc(r.confirmed.at)}）` : '');
-    show('vMine');
+      (wait.length ? `<br>尚未入帳：${wait.length} 件，服務費 ${money(wsum)}（入帳後才計入）` : '') + (wait.length ? `<br><b style="color:var(--gold)">📈 預計達成：${ok.length + wait.length} 件，服務費 ${money(sum + wsum)}</b>（已入帳 ${Math.round(sum / Math.max(1, sum + wsum) * 100)}%，還差 ${money(wsum)} 待收）` : '') + (offs.length ? `<br>斡旋中：${offs.length} 件，斡旋金 ${money(offs.reduce((a, c) => a + Number(c.offer.amt || 0), 0))}（成立後才算成交）` : '') + (r.confirmed ? `<br>月結：${esc(r.confirmed.result)}（${esc(r.confirmed.at)}）` : '');
+    show('vMine'); loadGoals(m);
   } catch (e) { fail(e.message); }
 }
+/* ---- 業績目標：公司（管理者）設定；業務在「我的案件」只看自己的進度；主管儀表板另外一頁 ---- */
+let goalData = null, goalCtx = null, dashData = null;
+const GL = { fee: '總業績', mgmt: '代管費', deal: '成交件數', mg: '代管件數', dev: '開發件數', mkt: '行銷件數' };
+const gIsMoney = k => k === 'fee' || k === 'mgmt';
+const gFmt = (k, v) => gIsMoney(k) ? money(Math.round(v || 0)) : (Math.round((v || 0) * 10) / 10) + ' 件';
+const gPct = (a, t) => t ? Math.round(a / t * 100) + '%' : '—';
+function gRows(blk) {
+  const g = blk.goal && blk.goal.status === '已核准' ? blk.goal.vals : (blk.goal && !blk.goal.status ? blk.goal : {});
+  const keys = Object.keys(GL).filter(k => g[k] || blk.actual[k]);
+  return keys.map(k => {
+    const t = g[k] || 0, a = blk.actual[k] || 0, p = blk.proj ? blk.proj[k] || 0 : a;
+    const pa = t ? Math.min(100, a / t * 100) : 0, pp = t ? Math.min(100, p / t * 100) : 0;
+    return `<div class="grow"><b>${GL[k]}</b> <small>已入帳 ${gFmt(k, a)}${p !== a ? `｜預計 ${gFmt(k, p)}` : ''}｜目標 ${t ? gFmt(k, t) : '—'}${t ? `｜<b>${gPct(a, t)}</b>` : ''}</small>
+      ${t ? `<div class="gbar"><i class="p" style="width:${pp}%"></i><i class="a" style="width:${pa}%"></i></div>` : ''}</div>`;
+  }).join('') || '<small class="mut">公司還沒設定目標，也還沒有業績。</small>';
+}
+const QICON = { fee: '💰', mgmt: '🏠', deal: '🤝', mg: '🔑', dev: '🧭', mkt: '📣' };
+function gQuests(blk, cutoff) {
+  const g = blk.goal && blk.goal.status === '已核准' ? blk.goal.vals : {};
+  const keys = Object.keys(GL).filter(k => g[k]);
+  if (!keys.length) return '<small class="mut">公司還沒設定這期的任務目標。</small>';
+  const pcts = keys.map(k => (blk.actual[k] || 0) / g[k] * 100), avg = pcts.reduce((a, b) => a + Math.min(b, 100), 0) / pcts.length;
+  const done = pcts.filter(x => x >= 100).length, all = done === keys.length, over = pcts.reduce((a, b) => a + b, 0) / pcts.length;
+  const lv = all && over >= 120 ? ['👑', '超標王'] : all ? ['🏆', '全部破關'] : avg >= 80 ? ['🥇', '最後衝刺'] : avg >= 50 ? ['🥈', '過半了，繼續衝'] : avg >= 20 ? ['🥉', '暖身完成'] : ['🌱', '任務開始'];
+  const days = cutoff ? Math.ceil((cutoff - new Date()) / 864e5) : null;
+  return `<div class="qhead"><span class="lv">${lv[0]}</span><div><b>${lv[1]}</b>｜總進度 ${Math.round(avg)}%<br><small>已破關 ${done}／${keys.length} 個任務${days !== null && days >= 0 ? `｜距離結算還有 <b>${days}</b> 天` : ''}</small></div></div>` +
+    keys.map(k => {
+      const t = g[k], a = blk.actual[k] || 0, p = blk.proj ? blk.proj[k] || 0 : a, pc = a / t * 100;
+      const left = t - a, fin = pc >= 100;
+      const msg = fin ? (pc >= 120 ? `🔥 超標 ${Math.round(pc - 100)}%！太神了` : '🎉 任務完成！') :
+        pc >= 75 ? `再 ${gFmt(k, left)} 就破關，快到了！` : p >= t ? `應收都入帳就破關（還差 ${gFmt(k, left)} 入帳）` : `還差 ${gFmt(k, left)}`;
+      return `<div class="quest${fin ? ' done' : ''}"><div class="qt">${QICON[k]} ${GL[k]}<span>${fin ? '🏆' : Math.round(pc) + '%'}</span></div>
+        <div class="qbar"><i class="p" data-w="${Math.min(100, p / t * 100)}"></i><i class="a" data-w="${Math.min(100, pc)}"></i>${[25, 50, 75].map(x => `<s style="left:${x}%">${pc >= x ? '⭐' : '☆'}</s>`).join('')}</div>
+        <div class="qr">${gFmt(k, a)} ／ ${gFmt(k, t)}｜${msg}</div></div>`;
+    }).join('');
+}
+async function loadGoals(m) {
+  const box = $('#goalBox'); box.style.display = 'none';
+  $('#goDash').style.display = me && ['管理者', '秘書', '業務助理'].includes(me.role) ? '' : 'none';
+  let r; try { r = await api('goals', { month: m }); } catch (e) { return; }
+  goalData = r; if (!r.mine) return;
+  const mm = `${+r.month.slice(5)} 月`, yy = `${r.year} 全年`, M = r.mine.month, Y = r.mine.year;
+  const cutM = new Date(+r.month.slice(0, 4), +r.month.slice(5) - 1, 25, 23, 59), cutY = new Date(+r.year, 11, 25, 23, 59);
+  box.innerHTML = `<b>🎮 我的業績任務</b><small class="mut">（目標由公司設定）</small>
+    <div class="tabs" style="margin:8px 0" id="gTabs"><button class="on" data-g="m">${mm}任務</button><button data-g="y">${yy}主線</button></div>
+    <div id="gM">${gQuests(M, cutM)}</div><div id="gY" style="display:none">${gQuests(Y, cutY)}</div>
+    <small class="mut" style="display:block;margin-top:6px">金色＝已入帳、淺色＝預計（含應收）。每到 25%、50%、75% 會點亮一顆 ⭐。開發、行銷不同人時，業績與件數各算一半；續約服務費依租期按月攤提。</small>`;
+  box.style.display = '';
+  requestAnimationFrame(() => setTimeout(() => $$('#goalBox .qbar i').forEach(x => x.style.width = x.dataset.w + '%'), 60));
+}
+$('#goalBox').addEventListener('click', e => {
+  const tb = e.target.closest('#gTabs button'); if (!tb) return;
+  $$('#gTabs button').forEach(b => b.classList.toggle('on', b === tb)); const y = tb.dataset.g === 'y';
+  $('#gM').style.display = y ? 'none' : ''; $('#gY').style.display = y ? '' : 'none';
+  $$('#goalBox .qbar i').forEach(x => x.style.width = x.dataset.w + '%');
+});
+$('#goDash').addEventListener('click', () => openDash(goalData ? goalData.month : bym(new Date())));
+
+/* ---- 📊 主管儀表板：設定每位業務的目標（115 年實績當參考）、團隊排名、公司達成率 ---- */
+async function openDash(m) {
+  show('vLoad'); $('#loadMsg').textContent = '讀取業績目標…';
+  try {
+    const r = await api('goals', { month: m }); dashData = r;
+    if (!r.team) { fail('只有管理者、秘書可以看主管儀表板'); return; }
+    const cur = bym(new Date()), now = new Date(+cur.slice(0, 4), +cur.slice(5) - 1, 1), last = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    $('#dTabs').innerHTML = [ym(last), ym(now)].map(x => `<button data-m="${x}" class="${x === r.month ? 'on' : ''}">${+x.slice(5)} 月${x === ym(now) ? '（本期）' : ''}</button>`).join('');
+    const mm = `${+r.month.slice(5)} 月`, yy = `${r.year} 全年`, C = r.company;
+    $('#dCo').innerHTML = `<b>🏢 公司 ${mm}</b>${gRows(C.month)}<div style="margin-top:10px"><b>🏢 公司 ${yy}</b></div>${gRows(C.year)}`;
+    const team = r.team.slice().sort((a, b) => b.year.actual.fee - a.year.actual.fee);
+    const tg = (blk) => blk.goal && blk.goal.status === '已核准' ? blk.goal.vals : null;
+    const nextY = String(+r.year + 1), showNext = r.month.slice(5) === '12';
+    $('#dTeam').innerHTML = `<table class="gtbl"><tr><td><b>#</b></td><td><b>業務</b></td><td><b>${mm} 總業績</b></td><td><b>${yy} 總業績</b></td><td><b>${yy} 開發／行銷</b></td></tr>` +
+      team.map((t, i) => { const gm = tg(t.month), gy = tg(t.year);
+        return `<tr><td>${i + 1}</td><td><b>${esc(t.name)}</b>${r.canSet ? `<br><button type="button" class="mini" data-dset="${esc(t.name)}">🎯 設定</button>` : ''}</td>
+          <td>${money(t.month.actual.fee)}<br><small>${gm ? '目標 ' + money(gm.fee) + '｜<b>' + gPct(t.month.actual.fee, gm.fee) + '</b>' : '未設定'}</small></td>
+          <td>${money(t.year.actual.fee)}<br><small>${gy ? '目標 ' + money(gy.fee) + '｜<b>' + gPct(t.year.actual.fee, gy.fee) + '</b>' : '未設定'}</small></td>
+          <td>${t.year.actual.dev}／${t.year.actual.mkt}<br><small>${gy ? `目標 ${gy.dev || 0}／${gy.mkt || 0}` : ''}</small></td></tr>`; }).join('') + '</table>' +
+      `<small class="mut" style="display:block;margin-top:6px">依 ${yy} 已入帳總業績排名。系統 12/6 才上線，${r.year === '2026' ? '2026 全年數字只含 12 月；115 年 1–11 月實績請看設定畫面裡的參考值。' : ''}</small>` +
+      (showNext && r.canSet ? `<div class="note" style="margin-top:10px">📅 12 月了：按「🎯 設定」可以先設定 <b>${nextY} 全年</b>目標。</div>` : '');
+    show('vDash');
+  } catch (e) { fail(e.message); }
+}
+$('#dTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) openDash(b.dataset.m); });
+$('#dBack').addEventListener('click', () => openMine(dashData ? dashData.month : bym(new Date())));
+$('#dTeam').addEventListener('click', e => { const b = e.target.closest('[data-dset]'); if (b) openGoal(b.dataset.dset); });
+function openGoal(name, per) {
+  const r = dashData, t = r.team.find(x => x.name === name); if (!t) return;
+  const nextY = String(+r.year + 1), pers = [[r.month, `${+r.month.slice(5)} 月`], [r.year, `${r.year} 全年`]].concat(r.month.slice(5) === '12' ? [[nextY, `${nextY} 全年`]] : []);
+  per = per || pers[0][0];
+  const blk = per === r.month ? t.month : per === r.year ? t.year : { goal: t.next };
+  goalCtx = { name, per, sug: per === r.month ? t.month.suggest : null };
+  $('#gTitle').textContent = `🎯 ${name} 的業績目標`;
+  $('#gPer').innerHTML = pers.map(([k, l]) => `<button type="button" data-per="${k}" class="${k === per ? 'on' : ''}">${l}</button>`).join('');
+  const g = blk.goal && blk.goal.vals;
+  Object.keys(GL).forEach(k => $('#g_' + k).value = g ? (g[k] || '') : (goalCtx.sug ? goalCtx.sug[k] || '' : ''));
+  $('#gSug').style.display = goalCtx.sug ? '' : 'none';
+  const ra = t.ref && t.ref.actual, rg = t.ref && t.ref.goal;
+  $('#gRef').innerHTML = `<b>📌 參考值</b>` +
+    (ra ? `<br>115 年實績（1–11 月，張啟忠表）：總業績 <b>${money(ra.fee)}</b>、開發 <b>${ra.dev}</b> 件、行銷 <b>${ra.mkt}</b> 件` : '<br>115 年實績：沒有資料（新人）') +
+    (rg ? `<br>115 年目標：總業績 ${money(rg.fee)}、開發 ${rg.dev} 件、行銷 ${rg.mkt} 件${ra ? `｜達成 <b>${gPct(ra.fee, rg.fee)}</b>` : ''}` : '') +
+    (ra && per.length === 4 && per !== '2026' ? `<br>若比 115 年成長 10%：總業績約 ${money(Math.round(ra.fee / 11 * 12 * 1.1 / 1000) * 1000)}（1–11 月換算全年）` : '') +
+    (goalCtx.sug ? `<br>本月建議值＝全年目標 × 去年各月比例（已帶入，可修改）` : (per.length === 7 ? '<br>先設定全年目標，每月會自動帶入建議值。' : ''));
+  $('#gNote').value = blk.goal && blk.goal.note || ''; $('#gErr').textContent = ''; $('#gGo').disabled = false; $('#gGo').textContent = '儲存目標';
+  show('vGoal');
+}
+$('#gPer').addEventListener('click', e => { const b = e.target.closest('[data-per]'); if (b && goalCtx) openGoal(goalCtx.name, b.dataset.per); });
+$('#gSug').addEventListener('click', () => { if (goalCtx && goalCtx.sug) Object.keys(GL).forEach(k => $('#g_' + k).value = goalCtx.sug[k] || ''); });
+$('#gBack').addEventListener('click', () => openDash(dashData ? dashData.month : bym(new Date())));
+$('#gGo').addEventListener('click', async () => {
+  const vals = Object.fromEntries(Object.keys(GL).map(k => [k, $('#g_' + k).value]));
+  const b = $('#gGo'); b.disabled = true; b.textContent = '儲存中…';
+  try { await api('goalSave', { name: goalCtx.name, period: goalCtx.per, vals, note: $('#gNote').value.trim() }); alert(`已儲存 ${goalCtx.name} 的目標 ✓\n${goalCtx.name} 會收到 LINE 通知。`); openDash(dashData.month); }
+  catch (err) { $('#gErr').textContent = err.message; b.disabled = false; b.textContent = '再存一次'; }
+});
 /* ---- 退租上傳 ---- */
 let oFolder = null;
 function openOut() {
@@ -1107,7 +1261,7 @@ $('#wGo').addEventListener('click', async () => {
       ? `<div class="sec"><b>已通知秘書 ✓</b><p class="mut">這件已有${esc((r.paid || []).join('、'))}入帳，請等秘書處理退款後改成作廢。</p></div>`
       : `<div class="sec"><b>${esc(r.id)} 已作廢 ✓</b><p class="mut">秘書和主管都收到通知了。</p></div>` +
         (r.mode === '沒收' ? `<p class="mut">斡旋金沒收要算收入，請再送一筆「違約」：</p><button type="button" class="btn" id="wViol">填違約單</button>` : '');
-    const v = $('#wViol'); if (v) v.addEventListener('click', () => openForm('違約', r.addr, r.district));
+    const v = $('#wViol'); if (v) v.addEventListener('click', () => { openForm('違約', r.addr, r.district); const n = $('#note'); if (n && !/沒收/.test(n.value)) n.value = `斡旋金沒收（原 ${wId}）` + (n.value ? '\n' + n.value : ''); });
   } catch (err) { $('#wErr').textContent = err.message; b.disabled = false; b.textContent = '確定退斡旋'; }
 });
 
