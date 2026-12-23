@@ -1401,7 +1401,10 @@ const invTag = c => { const v = (c.inv || []); if (!v.length) return '';
   const up = v.filter(x => x.at), hot = up.some(x => !x.sent && x.who === mineName);
   if (!up.length && !mineSec) return '';
   return `<br><button type="button" class="mini" ${hot ? 'style="background:var(--g);color:var(--on);border-color:var(--g)"' : ''} data-inv="${esc(c.id)}">🧾 ${up.length ? `發票已開好（${up.map(x => x.lab + (x.sent ? '・已傳客戶' : '')).join('、')}）` : '上傳發票'}</button>`; };
-const invMsg = x => `您好，這裡是固豪不動產外商租賃。\n\n附上「${x.name}」${x.item}的電子發票，金額 ${money(x.amt)}，請您查收。\n\n如果有任何問題，歡迎隨時與我聯絡，謝謝您！`;
+const invWho = x => x.who || (me && me.name) || '';
+const invMsg = x => `您好，我是固豪不動產外商租賃的${invWho(x)}。\n\n「${x.name}」${x.item}的電子發票已經開立完成，金額 ${money(x.amt)}，發票檔案一併傳給您，請您查收。\n\n如果有任何問題，歡迎隨時與我聯絡，謝謝您！`;
+const INV_EN = [[/代管/, 'management fee'], [/水電|瓦斯/, 'utilities'], [/服務費|仲介/, 'service fee']];
+const invMsgEn = x => `Hello, this is ${invWho(x)} from GOOD HOUSE Expat Leasing.\n\nThe e-invoice for your ${(INV_EN.find(k => k[0].test(x.item)) || [0, 'payment'])[1]} (${x.name}) has been issued. The total is NT$${Number(x.amt).toLocaleString('en-US')}. Please find the invoice file attached.\n\nIf you have any questions, please feel free to contact me. Thank you!`;
 const invTell = x => `${x.who}，${x.name}（${x.id}）${x.lab}的發票已經上傳了，請到成交回報「🧾 發票」下載，傳給客戶${x.client ? ' ' + x.client : ''}。傳完請按「已傳給客戶」，謝謝！`;
 function invCard(x) {
   const k = `data-i="${esc(x.id)}|${x.side}"`, can = me && ['秘書', '管理者'].includes(me.role), gold = 'style="background:var(--g);color:var(--on);border-color:var(--g)"';
@@ -1410,7 +1413,7 @@ function invCard(x) {
     <div class="ckkey"><div><span>客戶</span><b class="s">${esc(x.client || '—')}</b>${x.tax ? `<span>統編 ${esc(x.tax)}</span>` : ''}</div><div><span>${esc(x.item)}發票金額</span><b>${money(x.amt)}</b></div></div>
     <small>${esc(x.id)}｜${esc(x.kind || '發票類型未填')}${x.carrier ? ' ' + esc(x.carrier) : ''}</small>
     ${x.at ? `<div class="ckst ${x.sent ? 'g' : ''}"><b>${x.sent ? '✅ 已傳給客戶' : '🧾 發票已開好，還沒傳給客戶'}</b>${esc(x.by)} ${esc(x.at.slice(5))} 上傳${x.sent ? `｜${esc(x.sentBy)} ${esc(x.sent.slice(5))} 傳送` : ''}</div>
-      <div>${x.urls.map((u, i) => `<button type="button" class="mini" ${k} data-do="open" data-n="${i}">📄 開啟／下載${x.urls.length > 1 ? ' ' + (i + 1) : ''}</button> `).join('')}<button type="button" class="mini" ${k} data-do="share">📤 分享檔案</button> <button type="button" class="mini" ${k} data-do="msg">📋 複製給客戶的訊息</button></div>
+      <div>${x.urls.map((u, i) => `<button type="button" class="mini" ${k} data-do="open" data-n="${i}">📄 開啟／下載${x.urls.length > 1 ? ' ' + (i + 1) : ''}</button> `).join('')}<button type="button" class="mini" ${k} data-do="share">📤 分享檔案</button> <button type="button" class="mini" ${k} data-do="msg">📋 複製給客戶的訊息</button> <button type="button" class="mini" ${k} data-do="msgen">📋 英文版訊息</button></div>
       <div><button type="button" class="mini" ${x.sent ? '' : gold} ${k} data-do="sent">${x.sent ? '還沒傳，改回來' : '✅ 已傳給客戶'}</button>${can ? ` <button type="button" class="mini" ${k} data-do="tell">📋 複製提醒業務的文字</button> <button type="button" class="mini" ${k} data-do="up">🔁 換檔案</button>` : ''}</div>`
     : can ? `<div>${x.skip ? '' : `<button type="button" class="mini" ${gold} ${k} data-do="up">⬆️ 上傳發票（PDF 或照片）</button> `}<button type="button" class="mini" ${k} data-do="skip">${x.skip ? '改回要上傳' : '這張不用上傳'}</button></div>` : '<p class="mut">秘書還沒有上傳發票。</p>'}</li>`;
 }
@@ -1443,6 +1446,7 @@ $('#iList').addEventListener('click', async e => {
   const x = invFind(b.dataset.i), act = b.dataset.do, t = b.textContent; if (!x) return;
   if (act === 'open') return goUrl(x.urls[+b.dataset.n]);
   if (act === 'msg') return copyText(invMsg(x), b);
+  if (act === 'msgen') return copyText(invMsgEn(x), b);
   if (act === 'tell') return copyText(invTell(x), b);
   if (act === 'up') { iPick = { x, b }; $('#iFile').value = ''; $('#iFile').click(); return; }
   if (act === 'skip' && !x.skip && !confirm(`${x.name}｜${x.lab} ${x.client}\n\n這張發票不用上傳嗎？按確定後會從清單拿掉。`)) return;
