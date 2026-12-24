@@ -383,6 +383,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
     <p class="mut" style="font-size:13px;margin:0 0 8px">發票檔案請到首頁「🧾 發票」上傳，號碼可以不填。</p>
     <label>開發方發票號碼（選填）<input id="sInvDev" placeholder="例：AB-12345678" autocomplete="off"></label>
     <label style="margin-top:10px">行銷方發票號碼（選填）<input id="sInvMkt" placeholder="例：AB-12345679" autocomplete="off"></label>
+    <label style="margin-top:10px;display:none" id="sRentBox">租賃實價登錄序號<input id="sRentNo" placeholder="可以之後再補" autocomplete="off"></label>
     <label style="margin-top:10px"><span id="sRegLab">租賃實價登錄序號</span><input id="sRegNo" placeholder="可以之後再補" autocomplete="off"></label>
     <p class="mut" style="font-size:13px;margin:8px 0 0">實價登錄日期與申報人會自動填今天和您的名字。</p>
   </div>
@@ -1075,7 +1076,7 @@ ${c.paid && !c.done ? `<span class="tag" style="color:#1b5e20;border-color:#2e7d
     ${c.houseTax ? `<br><span class="tag" style="${c.houseTax.st === '已完成' ? '' : 'color:#b3261e;border-color:#b3261e'}">🏛 房屋稅變更：${c.houseTax.st === '已完成' ? '已完成 ' + esc((c.houseTax.date || '').slice(5)) : '待秘書辦理（未完成不能結案）'}</span>` +
       (sel === '#mList' && c.houseTax.st !== '已完成' && mineSec ? `<br><button type="button" class="mini" style="background:#b3261e;color:#fff;border-color:#b3261e" data-tax="${esc(c.id)}" data-addr="${esc(c.addr)}" data-name="${esc(c.building || c.caseName || '')}">🏛 上傳房屋稅變更證明</button>` : '') +
       (sel === '#mList' && c.houseTax.url ? `<br><button type="button" class="mini" data-folder="${esc(c.houseTax.url.split('（')[0])}">📄 房屋稅變更證明（傳給房東）</button>` : '') : ''}
-    ${sel === '#mList' && mineSec ? `<br><button type="button" class="mini" data-sec="${esc(c.id)}">🧾 發票／實登${c.invDev || c.invMkt || c.regNo ? ' ✓' : ''}</button>${regBtn(c)}` : ''}
+    ${sel === '#mList' && mineSec ? `<br><button type="button" class="mini" data-sec="${esc(c.id)}">🧾 發票／實登${c.invDev || c.invMkt || c.regNo || c.rentNo ? ' ✓' : ''}</button>${regBtn(c)}` : ''}
     ${sel === '#mList' ? invTag(c) : ''}
     ${sel === '#mList' && c.cc ? `<br><button type="button" class="mini" style="background:var(--g);color:var(--on)" data-cc="${esc(c.id)}">🖨 列印成交紀錄單</button>` : ''}
     ${sel === '#mList' ? ckCase(c) : ''}
@@ -1477,13 +1478,14 @@ $('#iFile').addEventListener('change', async () => {
 });
 
 /* ---- 秘書登錄發票／實登 ---- */
-let sId = '', mineCache = [];
+let sId = '', sRent = '', mineCache = [];
 function openSec(id) {
   const c = mineCache.find(x => x.id === id) || {};
   sId = id; $('#sCase').textContent = id + (c.building || c.caseName ? '｜' + (c.building || c.caseName) : '');
   $('#sAddr').textContent = c.addr || '';
   $('#sRegLab').textContent = c.type === '代管' ? '代管實價登錄序號' : '租賃實價登錄序號';
   $('#sInvDev').value = c.invDev || ''; $('#sInvMkt').value = c.invMkt || ''; $('#sRegNo').value = c.regNo || '';
+  $('#sRentBox').style.display = c.type === '代管' ? '' : 'none'; $('#sRentNo').value = sRent = c.rentNo || '';   // v33.4 代管案件兩種都能登錄
   $('#sErr').textContent = ''; $('#sGo').disabled = false; $('#sGo').textContent = '儲存';
   show('vSec');
 }
@@ -1491,7 +1493,7 @@ $('#sBack').addEventListener('click', () => openMine(bym(new Date())));
 $('#sGo').addEventListener('click', async () => {
   const b = $('#sGo'); b.disabled = true; b.textContent = '儲存中…'; $('#sErr').textContent = '';
   try {
-    const r = await api('sec', { id: sId, data: { invDev: $('#sInvDev').value, invMkt: $('#sInvMkt').value, regNo: $('#sRegNo').value } });
+    const r = await api('sec', { id: sId, data: { invDev: $('#sInvDev').value, invMkt: $('#sInvMkt').value, regNo: $('#sRegNo').value, ...($('#sRentNo').value.trim() !== sRent ? { rentNo: $('#sRentNo').value } : {}) } });
     b.textContent = r.changed ? '已儲存 ✓' : '沒有變更';
     setTimeout(() => openMine(bym(new Date())), 900);
   } catch (e) { $('#sErr').textContent = e.message; b.disabled = false; b.textContent = '儲存'; }
