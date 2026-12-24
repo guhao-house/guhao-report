@@ -582,6 +582,7 @@ function fail(msg) { $('#eMsg').textContent = msg; show('vErr'); }
 function party(k, title, badge) {
   return `<h3><i>${badge}</i>${title}資訊</h3>
   <div class="two"><label>${title}姓名<span class="req-${k}">＊</span><input id="name${k}"></label><label>${title}電話<input id="tel${k}" type="tel"></label></div>
+  ${k === 'T' ? '<div id="moreT"></div><button type="button" class="mini" id="addT" style="margin:0 0 12px;padding:9px 16px;font-size:15px">＋ 新增承租方</button><div class="note" id="moreNote" style="display:none">下面的發票、統編填一份就好；如果每個人要分開開發票，請寫在備註。</div>' : ''}
   <label>統一編號 <small>（公司用）</small><input id="tax${k}" inputmode="numeric" maxlength="8"></label>
   <div class="lb">發票類型<div class="seg" data-name="inv${k}"><button type="button" data-v="載具" class="on">載具</button><button type="button" data-v="紙本">紙本</button><button type="button" data-v="收據">收據</button><button type="button" data-v="不開立">不開立</button></div></div>
   <div class="two"><label>手機載具 <small>/ 開頭 8 碼</small><input id="invAddr${k}" class="car" data-k="${k}" placeholder="/ABC1234" maxlength="8" autocapitalize="characters" autocomplete="off"></label><label>發票金額<input id="invAmt${k}" inputmode="numeric" placeholder="預設同服務費"></label></div>
@@ -593,6 +594,43 @@ function party(k, title, badge) {
 }
 $('#partyL').innerHTML = party('L', '出租方', '甲');
 $('#partyT').innerHTML = party('T', '承租方', '乙');
+/* ---- v33.7 多位承租方：按＋往下加；存檔時用「、」合併在原本的姓名、電話欄位 ---- */
+const T_MAX = 8;
+function tAdd(name, tel) {
+  const box = $('#moreT'); if (box.children.length >= T_MAX - 1) return null;
+  const w = document.createElement('div'); w.className = 'moreT';
+  w.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin:2px 0 6px"><b class="tNo"></b><button type="button" class="mini tDel" style="margin:0;padding:7px 14px">移除</button></div>
+  <div class="two"><label>姓名＊<input class="tName" autocomplete="off"></label><label>電話<input class="tTel" type="tel" autocomplete="off"></label></div>`;
+  w.querySelector('.tName').value = name || ''; w.querySelector('.tTel').value = tel || '';
+  box.appendChild(w); tNo(); return w;
+}
+function tNo() {
+  const l = $$('#moreT .moreT'); l.forEach((w, i) => w.querySelector('.tNo').textContent = `第 ${i + 2} 位承租方`);
+  $('#moreNote').style.display = l.length ? '' : 'none'; $('#addT').style.display = l.length >= T_MAX - 1 ? 'none' : '';
+}
+const tRows = () => [[$('#nameT').value.trim(), $('#telT').value.trim()], ...$$('#moreT .moreT').map(w => [w.querySelector('.tName').value.trim(), w.querySelector('.tTel').value.trim()])];
+function tJoin() {   // 送出用：整列空白的略過；中間有人沒填電話用「－」占位，順序才不會跑掉
+  const l = tRows().filter(x => x[0] || x[1]), t = l.map(x => x[1]);
+  while (t.length && !t[t.length - 1]) t.pop();
+  return { nameT: l.map(x => x[0]).join('、'), telT: t.map(x => x || '－').join('、') };
+}
+function tSplit() {   // 帶回資料用：把合併的姓名、電話拆回每一位
+  $('#moreT').replaceChildren();
+  const n = $('#nameT').value.split('、'), raw = $('#telT').value; let t = raw.split('、');
+  if (n.length > 1 && n.length <= T_MAX) {
+    if (t.length > n.length) t = [raw];   // 電話比人多：對不起來就整串留在第一位
+    $('#nameT').value = n[0]; $('#telT').value = t[0] === '－' ? '' : t[0];
+    n.slice(1).forEach((x, i) => { const y = t[i + 1] || ''; tAdd(x.trim(), y === '－' ? '' : y.trim()); });
+  }
+  tNo();
+}
+$('#addT').addEventListener('click', () => { const w = tAdd(); if (w) w.querySelector('.tName').focus(); });
+$('#moreT').addEventListener('click', e => {
+  const b = e.target.closest('.tDel'); if (!b) return;
+  const w = b.closest('.moreT'), nm = w.querySelector('.tName').value.trim();
+  if (nm && !confirm(`要移除「${nm}」嗎？`)) return;
+  w.remove(); tNo(); $('#nameT').dispatchEvent(new Event('input', { bubbles: true }));
+});
 $('#district').innerHTML = DISTRICTS.map(d => `<option>${d}</option>`).join('');
 
 /* ---- 發票載具記憶：輸入屋主／房客姓名後，自動帶入上次的載具、信箱、統編，請專員向客戶確認 ---- */
@@ -848,6 +886,7 @@ async function openEdit(id) {
     const d = r.data;
     openForm(d.type || '成交', '', '', true);
     IDS.forEach(k => { if (d[k] !== undefined && $('#' + k)) $('#' + k).value = d[k]; });
+    tSplit();
     SEGS.forEach(k => { if (d[k]) $$(`.seg[data-name="${k}"] button`).forEach(b => b.classList.toggle('on', b.dataset.v === d[k])); });
     const OLDD = { '合約書電子檔': '1.合約', '現況照片': '2.現況照片', '雙方證件': '3.證件', '水電瓦斯單電子檔': '4.水電瓦斯' };
     ['rentIncl', 'docs'].forEach(k => { const v = String(d[k] || '').split(',').map(x => k === 'docs' ? (OLDD[x] || x) : x); $$(`.chips[data-name="${k}"] input`).forEach(i => i.checked = v.includes(i.value)); });
@@ -869,6 +908,7 @@ let draftTimer = 0;
 function saveDraft() {
   if (!$('#vForm').classList.contains('on')) return;
   const v = {}; IDS.forEach(id => v[id] = $('#' + id).value);
+  Object.assign(v, tJoin());
   const sg = {}; SEGS.forEach(n => sg[n] = segVal(n));
   const ck = { rentIncl: chips('rentIncl'), docs: chips('docs') };
   if (!['addr', 'caseName', 'building', 'rent', 'nameL', 'nameT', 'feeL', 'feeT', 'note'].some(k => String(v[k] || '').trim())) return;
@@ -884,6 +924,7 @@ window.addEventListener('pagehide', saveDraft);
 const hm = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 function applyDraft(x) {
   IDS.forEach(k => { if (x.v[k] !== undefined && $('#' + k)) $('#' + k).value = x.v[k]; });
+  tSplit();
   SEGS.forEach(k => { if (x.sg[k]) $$(`.seg[data-name="${k}"] button`).forEach(b => b.classList.toggle('on', b.dataset.v === x.sg[k])); });
   ['rentIncl', 'docs'].forEach(k => { const v = String(x.ck[k] || '').split(','); $$(`.chips[data-name="${k}"] input`).forEach(i => i.checked = v.includes(i.value)); });
   mgmtTouched = true; totalTouched = true;
@@ -910,7 +951,7 @@ function offerDraft(type) {
 }
 
 function openForm(type, addr, district, noDraft) {
-  $('#form').reset(); mgmtTouched = false; totalTouched = false; setEditMode(''); invReset(); propHide(); $('#propPicked').style.display = 'none';
+  $('#form').reset(); $('#moreT').replaceChildren(); tNo(); mgmtTouched = false; totalTouched = false; setEditMode(''); invReset(); propHide(); $('#propPicked').style.display = 'none';
   $$('.seg').forEach(s => { const first = s.querySelector('button'); s.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === first)); });
   if (['成交', '續約', '代管', '違約'].includes(type)) setSeg('type', type);
   $('#addr').value = addr || '';
@@ -941,6 +982,7 @@ const SEGS = ['type','clientType','mgmtMode','payL','payT','payM','introBy','inv
 function collect() {
   const d = {};
   IDS.forEach(id => d[id] = $('#' + id).value.trim());
+  Object.assign(d, tJoin());
   SEGS.forEach(n => d[n] = segVal(n));
   d.rentIncl = chips('rentIncl'); d.docs = chips('docs');
   d.signDate = d.type === '違約' ? '' : d.dealDate;   // 成交日就是簽約日（違約沒有簽約）
@@ -966,6 +1008,7 @@ function check(d) {
   if (t !== '違約' && !d.rent && !d.partial) miss.push('物件租金');
   if (!d.nameL && !d.partial) miss.push('出租方姓名');
   if (must && !d.nameT) miss.push('承租方姓名');
+  const tl = tRows(); if (tl.length > 1) tl.forEach((x, i) => { if (!x[0] && x[1]) miss.push(`第 ${i + 1} 位承租方姓名`); });
   if (must && d.feeL === '') miss.push('出租方服務費（不收填 0）');
   if (must && d.feeT === '') miss.push('承租方服務費（不收填 0）');
   if (t === '代管' && !d.mgmtFee) miss.push('每月代管費');
