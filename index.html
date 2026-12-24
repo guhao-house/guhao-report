@@ -1361,30 +1361,33 @@ const regLeft = n => n > 0 ? `剩 ${n} 天` : n === 0 ? '今天到期' : `已逾
 async function openReg() {
   show('vLoad'); $('#loadMsg').textContent = '讀取實價登錄…';
   try {
-    const r = await api('regList'), hot = r.list.filter(c => c.left <= 2).length;
+    const r = await api('regList', { rent: 1 }), hot = r.list.filter(c => c.left <= 2).length;
     $('#rSum').innerHTML = r.list.length ? `還沒確定：<b>${r.list.length}</b> 件${hot ? `，<b style="color:#b3261e">其中 ${hot} 件剩 2 天以內或已逾期</b>` : ''}` : '✅ 全部都登錄好了';
     $('#rList').innerHTML = r.list.map(c => `<li><b>${esc(c.name || c.addr)}</b>${c.name ? `<div class="mut" style="font-size:14px;margin:2px 0 4px">${esc(c.addr)}</div>` : ''}
-      <span class="tag">${esc(c.type)}</span><span class="tag">${esc(c.people)}</span><span class="tag" style="${c.left <= 2 ? 'color:#b3261e;border-color:#b3261e' : ''}">${regLeft(c.left)}</span>
+      <span class="tag">${esc(c.type)}</span>${c.type === '代管' ? `<span class="tag">要登錄：${c.kind || '代管'}</span>` : ''}<span class="tag">${esc(c.people)}</span><span class="tag" style="${c.left <= 2 ? 'color:#b3261e;border-color:#b3261e' : ''}">${regLeft(c.left)}</span>
       <br><small>${esc(c.id)}｜簽約 ${esc(c.sign)}｜期限 ${esc(c.due)}</small>
-      ${r.can ? `<br><button type="button" class="mini" style="background:var(--g);color:var(--on);border-color:var(--g)" data-reg="${esc(c.id)}" data-name="${esc(c.name || c.addr)}">🏛 實價登錄確定</button>` : ''}</li>`).join('');
+      ${r.can ? `<br><button type="button" class="mini" style="background:var(--g);color:var(--on);border-color:var(--g)" data-reg="${esc(c.id)}" data-kind="${c.kind || ''}" data-name="${esc(c.name || c.addr)}">🏛 ${c.type === '代管' ? c.kind || '代管' : ''}實價登錄確定</button>` : ''}</li>`).join('');
     show('vReg');
   } catch (e) { fail(e.message); }
 }
 /* 按下確定；undo＝按錯了取消。兩邊（清單頁、我的案件）共用 */
 async function regTap(b) {
-  const undo = !!b.dataset.undo, id = b.dataset.reg, t = b.textContent;
-  if (!confirm(undo ? `要取消「實價登錄確定」嗎？\n${id}｜${b.dataset.name}\n\n取消後會恢復提醒。` : `這件已經實價登錄好了嗎？\n${id}｜${b.dataset.name}\n\n按確定後就不會再提醒。`)) return;
+  const undo = !!b.dataset.undo, id = b.dataset.reg, kind = b.dataset.kind || '', t = b.textContent;
+  if (!confirm(undo ? `要取消「${kind}實價登錄確定」嗎？\n${id}｜${b.dataset.name}\n\n取消後會恢復提醒。` : `這件${kind ? '的「' + kind + '」' : ''}已經實價登錄好了嗎？\n${id}｜${b.dataset.name}\n\n按確定後就不會再提醒。${kind ? '\n（這件的租賃如果不用登錄，也可以按確定停止提醒）' : ''}`)) return;
   b.disabled = true; b.textContent = '儲存中…';
   try {
-    const r = await api('regDone', { id, undo });
-    const c = mineCache.find(x => x.id === id); if (c && c.reg) Object.assign(c.reg, { done: !undo, date: r.date, by: r.by });
+    const r = await api('regDone', { id, undo, kind });
+    const c = mineCache.find(x => x.id === id); const g = c && (kind ? c.rentReg : c.reg); if (g) Object.assign(g, { done: !undo, date: r.date, by: r.by });
     if ($('#vMine').classList.contains('on')) { const y = scrollY; renderList('#mList', mineCache); scrollTo(0, y); }
     else b.textContent = `已確定 ✓ ${r.by}`;
   } catch (e) { b.disabled = false; b.textContent = t; alert(e.message); }
 }
-const regBtn = c => !c.reg ? '' : c.reg.done
-  ? (c.regNo ? `<br><span class="tag">🏛 實價登錄已確定 ${esc(c.reg.date.slice(5))}</span>` : `<br><button type="button" class="mini" data-reg="${esc(c.id)}" data-undo="1" data-name="${esc(c.building || c.caseName || c.addr)}">🏛 實價登錄已確定 ✓ ${esc(c.reg.date.slice(5))} ${esc(c.reg.by)}</button>`)
-  : `<br><button type="button" class="mini" style="background:var(--g);color:var(--on);border-color:var(--g)" data-reg="${esc(c.id)}" data-name="${esc(c.building || c.caseName || c.addr)}">🏛 實價登錄確定（${regLeft(c.reg.left)}）</button>`;
+const regBtn1 = (c, g, no, kind, lab) => { if (!g) return '';
+  const at = `data-reg="${esc(c.id)}" data-kind="${kind}" data-name="${esc(c.building || c.caseName || c.addr)}"`;
+  return g.done
+    ? (no ? `<br><span class="tag">🏛 ${lab}實價登錄已確定 ${esc(g.date.slice(5))}</span>` : `<br><button type="button" class="mini" data-undo="1" ${at}>🏛 ${lab}實價登錄已確定 ✓ ${esc(g.date.slice(5))} ${esc(g.by)}</button>`)
+    : `<br><button type="button" class="mini" style="background:var(--g);color:var(--on);border-color:var(--g)" ${at}>🏛 ${lab}實價登錄確定（${regLeft(g.left)}）</button>`; };
+const regBtn = c => regBtn1(c, c.reg, c.regNo, '', c.type === '代管' ? '代管' : '') + regBtn1(c, c.rentReg, c.rentNo, '租賃', '租賃');
 $('#rList').addEventListener('click', e => { const b = e.target.closest('[data-reg]'); if (b) regTap(b); });
 $('#rBack').addEventListener('click', () => openMine(bym(new Date())));
 
