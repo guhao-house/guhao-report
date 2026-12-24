@@ -148,7 +148,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
 
   <div class="sec">
     <h3><i>2</i>日期</h3>
-    <label>成交日＝簽約日＊ <small>實價登錄從這天起算 28 天；業績要等款項入帳後才計入當月（每月 25 號截止）</small><input id="dealDate" type="date"></label>
+    <label>成交日＝簽約日＊ <small>實價登錄從這天起算 28 天；業績要等款項入帳後才計入當月（<span id="cutTip">每月 25 號截止</span>）</small><input id="dealDate" type="date"></label>
     <input id="signDate" type="hidden">
     <label class="no-renew">完成點交日<input id="handoverDate" type="date"></label>
     <div class="note">實價登錄：需於簽約完成 28 天內先送給秘書作實價登錄，逾時產生罰款需歸責致使延遲者。</div>
@@ -556,7 +556,10 @@ document.addEventListener('change', e => { if (e.target.type === 'date') rocHint
 setInterval(rocHints, 700);   // 系統自動帶入的日期也會更新
 
 const ym = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
-const bym = d => ym(d.getDate() > 25 ? new Date(d.getFullYear(), d.getMonth() + 1, 1) : d);   // 業績結算月：25 號截止
+/* v33.8 業績截止日：平常 25 號，例外月份由後端給（固豪助手「設定」分頁，依會議紀錄更新） */
+let CUTS = { def: 25 };
+const cutDay = m => Math.min(CUTS[m] || CUTS.def || 25, new Date(+m.slice(0, 4), +m.slice(5), 0).getDate());
+const bym = d => ym(d.getDate() > cutDay(ym(d)) ? new Date(d.getFullYear(), d.getMonth() + 1, 1) : d);   // 業績結算月
 const num = id => Number(String($('#' + id).value).replace(/[^\d.]/g, '')) || 0;
 const DISTRICTS = ['左營區','鼓山區','三民區','苓雅區','前鎮區','新興區','前金區','鹽埕區','楠梓區','小港區','旗津區','鳳山區','仁武區','鳥松區','大社區','岡山區','橋頭區','梓官區','路竹區','湖內區','大寮區','林園區','大樹區','燕巢區','其他'];
 // v33.1：正式網址一律要 LINE 登入，不准進預覽，預覽模式與示範資料已移除
@@ -806,6 +809,8 @@ async function start() {
 
 function setMe(r) {
   me = r; $('#who').textContent = `${r.name}｜${r.role}`;
+  if (r.cuts) CUTS = r.cuts;
+  { const m = bym(new Date()); $('#cutTip').textContent = `${+m.slice(5)} 月業績 ${cutDay(m)} 號截止`; }
   const opts = '<option value="">（無）</option>' + (r.staff || []).map(n => `<option>${esc(n)}</option>`).join('');
   $('#dev').innerHTML = opts; $('#mkt').innerHTML = opts;
 }
@@ -1145,7 +1150,7 @@ async function openMine(m) {
     $('#mInv').style.display = r.invN ? '' : 'none'; $('#mInv').textContent = `🧾 有 ${r.invN || 0} 張發票可以傳給客戶`;
     const ok = r.list.filter(c => c.billed === true), wait = r.list.filter(c => c.billed === false), offs = r.list.filter(c => c.offer);
     const sum = ok.reduce((a, c) => a + Number(c.fee || 0), 0), wsum = wait.reduce((a, c) => a + Number(c.fee || 0), 0);
-    $('#mSum').innerHTML = `${esc(m)} 業績（已入帳，25 號截止）：${r.all ? '全公司' : ''} ${ok.length} 件，服務費 ${money(sum)}` +
+    $('#mSum').innerHTML = `${esc(m)} 業績（已入帳，${cutDay(m)} 號截止）：${r.all ? '全公司' : ''} ${ok.length} 件，服務費 ${money(sum)}` +
       (wait.length ? `<br>尚未入帳：${wait.length} 件，服務費 ${money(wsum)}（入帳後才計入）` : '') + (wait.length ? `<br><b style="color:var(--gold)">📈 預計達成：${ok.length + wait.length} 件，服務費 ${money(sum + wsum)}</b>（已入帳 ${Math.round(sum / Math.max(1, sum + wsum) * 100)}%，還差 ${money(wsum)} 待收）` : '') + (offs.length ? `<br>斡旋中：${offs.length} 件，斡旋金 ${money(offs.reduce((a, c) => a + Number(c.offer.amt || 0), 0))}（成立後才算成交）` : '') + (r.confirmed ? `<br>月結：${esc(r.confirmed.result)}（${esc(r.confirmed.at)}）` : '');
     show('vMine'); loadGoals(m); mineCheck();
   } catch (e) { fail(e.message); }
@@ -1192,7 +1197,7 @@ async function loadGoals(m) {
   let r; try { r = await api('goals', { month: m }); } catch (e) { return; }
   goalData = r; if (!r.mine) return;
   const mm = `${+r.month.slice(5)} 月`, yy = `${r.year} 全年`, M = r.mine.month, Y = r.mine.year;
-  const cutM = new Date(+r.month.slice(0, 4), +r.month.slice(5) - 1, 25, 23, 59), cutY = new Date(+r.year, 11, 25, 23, 59);
+  const cutM = new Date(+r.month.slice(0, 4), +r.month.slice(5) - 1, cutDay(r.month), 23, 59), cutY = new Date(+r.year, 11, cutDay(`${r.year}-12`), 23, 59);
   box.innerHTML = `<b>🎮 我的業績任務</b><small class="mut">（目標由公司設定）</small>
     <div class="tabs" style="margin:8px 0" id="gTabs"><button class="on" data-g="m">${mm}任務</button><button data-g="y">${yy}主線</button></div>
     <div id="gM">${gQuests(M, cutM)}</div><div id="gY" style="display:none">${gQuests(Y, cutY)}</div>
