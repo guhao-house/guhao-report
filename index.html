@@ -1544,14 +1544,15 @@ const goUrl = u => { try { if (liff.isInClient()) liff.openWindow({ url: u, exte
 /* ---- v34 現況照片傳給客人：只分享「2.現況照片」這一層，合約、證件、收款都不會開放 ---- */
 const PLK = {};
 function plMsg(x, en) {
-  return en ? `Hello, here are the move-in condition photos of ${x.name}:\n${x.url}\n\nPlease check them and let us know if anything differs from the actual condition. Thank you!\nGOOD HOUSE`
-    : `您好，這是「${x.name}」的現況照片，請您查看：\n${x.url}\n\n如果跟現場狀況不一樣，請直接跟我說，謝謝您！\n固豪不動產外商租賃`;
+  const m = +(x.until || '').slice(5, 7), d = +(x.until || '').slice(8, 10), by = !x.until ? '' : en ? `\n(This link works until ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${d}, ${x.until.slice(0, 4)}. Please save the photos you need.)` : `\n（連結可以看到 ${m}/${d}，需要保存請先下載）`;
+  return en ? `Hello, here are the move-in condition photos of ${x.name}:\n${x.url}${by}\n\nPlease check them and let us know if anything differs from the actual condition. Thank you!\nGOOD HOUSE`
+    : `您好，這是「${x.name}」的現況照片，請您查看：\n${x.url}${by}\n\n如果跟現場狀況不一樣，請直接跟我說，謝謝您！\n固豪不動產外商租賃`;
 }
 function plDraw(box, id) {
   const x = PLK[id], b = (a, t, st) => `<button type="button" class="mini" data-pldo="${a}" data-id="${esc(id)}"${st ? ` style="${st}"` : ''}>${t}</button> `, go = 'background:var(--g);color:var(--on);border-color:var(--g)';
   box.innerHTML = `<div class="note" style="margin-top:8px">${!x.count ? '「2.現況照片」裡還沒有照片，請先上傳再傳給客人。'
-    : x.on ? `<b>✅ 連結已開啟（${x.count} 個檔案）</b><div>客人只能看照片，看不到合約、證件和收款資料。</div>${b('zh', '📋 複製中文訊息', go)}${b('en', '📋 複製英文訊息')}${b('see', '👀 打開看看')}${b('off', '🔒 關閉連結', 'color:var(--red);border-color:var(--red)')}`
-    : `<b>共 ${x.count} 個檔案</b><div>請先打開檢查，不要有證件、合約或別人的照片。產生後，拿到連結的人都能看。</div>${b('see', '👀 先檢查照片')}${b('on', '🔗 檢查過了，產生連結', go)}`}</div>`;
+    : x.on ? `<b>✅ 連結已開啟（${x.count} 個檔案）</b><div>${x.until ? `⏰ ${esc(x.until.replace(/-/g, '/'))} 之後自動關閉（還有 ${x.left} 天）` : '⚠️ 這個連結是以前手動開的，不會自動關閉。'}</div><div>客人只能看照片，看不到合約、證件和收款資料。</div>${b('zh', '📋 複製中文訊息', go)}${b('en', '📋 複製英文訊息')}${b('see', '👀 打開看看')}${!x.until || x.left < x.days ? b('ext', x.until ? `🔄 重新算 ${x.days} 天` : `⏰ 設定 ${x.days} 天後關閉`) : ''}${b('off', '🔒 關閉連結', 'color:var(--red);border-color:var(--red)')}`
+    : `<b>共 ${x.count} 個檔案</b><div>請先打開檢查，不要有證件、合約或別人的照片。產生後，拿到連結的人都能看，${x.days || 60} 天後自動關閉。</div>${b('see', '👀 先檢查照片')}${b('on', '🔗 檢查過了，產生連結', go)}`}</div>`;
 }
 async function plOpen(btn) {
   const id = btn.dataset.plink, box = btn.nextElementSibling;
@@ -1566,7 +1567,7 @@ async function plDo(btn) {
   if (a === 'see') { try { if (liff.isInClient()) liff.openWindow({ url: x.url, external: true }); else window.open(x.url, '_blank'); } catch (e) { window.open(x.url, '_blank'); } return; }
   if (a === 'off' && !confirm('關閉後，客人手上的連結就打不開了。確定要關閉嗎？')) return;
   const t = btn.textContent; btn.disabled = true; btn.textContent = '處理中…';
-  try { PLK[id] = await api('photoShare', { id, on: a === 'on' }); plDraw(box, id); } catch (e) { btn.disabled = false; btn.textContent = t; alert(e.message); }
+  try { PLK[id] = await api('photoShare', { id, on: a !== 'off' }); plDraw(box, id); } catch (e) { btn.disabled = false; btn.textContent = t; alert(e.message); }
 }
 async function copyText(t, b) {
   let ok = false;
