@@ -588,8 +588,8 @@ function party(k, title, badge) {
   ${k === 'T' ? '<div id="moreT"></div><button type="button" class="mini" id="addT" style="margin:0 0 12px;padding:9px 16px;font-size:15px">＋ 新增承租方</button><div class="note" id="moreNote" style="display:none">下面的發票、統編填一份就好；如果每個人要分開開發票，請寫在備註。</div>' : ''}
   <label>統一編號 <small>（公司用）</small><input id="tax${k}" inputmode="numeric" maxlength="8"></label>
   <div class="lb">發票類型<div class="seg" data-name="inv${k}"><button type="button" data-v="載具" class="on">載具</button><button type="button" data-v="紙本">紙本</button><button type="button" data-v="收據">收據</button><button type="button" data-v="不開立">不開立</button></div></div>
-  <div class="two"><label>手機載具 <small>/ 開頭 8 碼</small><input id="invAddr${k}" class="car" data-k="${k}" placeholder="/ABC1234" maxlength="8" autocapitalize="characters" autocomplete="off"></label><label>發票金額<input id="invAmt${k}" inputmode="numeric" placeholder="預設同服務費"></label></div>
-  <label>電子發票信箱 <small>（選填）</small><input id="invMail${k}" type="email" placeholder="name@example.com"></label>
+  <div class="two"><label id="carBox${k}">手機載具 <small>/ 開頭 8 碼</small><input id="invAddr${k}" class="car" data-k="${k}" placeholder="/ABC1234" maxlength="8" autocapitalize="characters" autocomplete="off"></label><label>發票金額<input id="invAmt${k}" inputmode="numeric" placeholder="預設同服務費"></label></div>
+  <label><span id="mailLb${k}">電子發票信箱 <small>（選填）</small></span><input id="invMail${k}" type="email" placeholder="name@example.com"></label>
   <div class="note" id="invHint${k}" style="display:none"></div>
   <details><summary class="mut" style="margin:4px 0 10px">代理人、窗口／緊急聯絡人 ＋</summary>
   <div class="two"><label>代理人姓名<input id="agent${k}"></label><label>代理人電話<input id="agentTel${k}" type="tel"></label></div>
@@ -727,12 +727,32 @@ const segVal = name => ($(`.seg[data-name="${name}"] button.on`) || {}).dataset?
 function setSeg(name, v) { $$(`.seg[data-name="${name}"] button`).forEach(b => b.classList.toggle('on', b.dataset.v === v)); refresh(); }
 document.addEventListener('click', e => {
   const b = e.target.closest('.seg button'); if (!b) return;
-  setSeg(b.closest('.seg').dataset.name, b.dataset.v);
+  const nm = b.closest('.seg').dataset.name, iv = /^inv([LT])$/.exec(nm);
+  if (iv) invSwap(iv[1], segVal(nm), b.dataset.v);
+  setSeg(nm, b.dataset.v);
 });
 const chips = name => $$(`.chips[data-name="${name}"] input:checked`).map(i => i.value).join(',');
 
+/* ---- v33.9 紙本發票：信箱那格改填寄送地址（存在同一欄），載具收起來 ---- */
+const invKeep = { L: {}, T: {} };
+function invMode() {
+  ['L', 'T'].forEach(k => {
+    const paper = segVal('inv' + k) === '紙本', m = $('#invMail' + k);
+    $('#carBox' + k).classList.toggle('hide', paper);
+    $('#mailLb' + k).innerHTML = paper ? '紙本發票寄送地址 <small>（要郵寄才填，當面交可留空）</small>' : '電子發票信箱 <small>（選填）</small>';
+    m.type = paper ? 'text' : 'email'; m.placeholder = paper ? '郵遞區號＋完整地址' : 'name@example.com';
+  });
+}
+// 切換紙本／其他時，地址和信箱各記各的，不會混在一起
+function invSwap(k, from, to) {
+  if ((from === '紙本') === (to === '紙本')) return;
+  const m = $('#invMail' + k), c = $('#invAddr' + k), z = invKeep[k];
+  if (to === '紙本') { z.mail = m.value; z.car = c.value; m.value = z.post || ''; c.value = ''; }
+  else { z.post = m.value; m.value = z.mail || ''; c.value = z.car || ''; }
+  if (invAuto[k]) { invAuto[k] = null; $('#invHint' + k).style.display = 'none'; }
+}
 function refresh() {
-  termShow();
+  termShow(); invMode();
   const t = segVal('type'), mg = t === '代管', must = t === '成交' || t === '續約';
   $$('.only-mgmt').forEach(x => x.classList.toggle('hide', !mg));
   $$('.hide-mgmt').forEach(x => x.classList.toggle('hide', mg));
@@ -956,7 +976,7 @@ function offerDraft(type) {
 }
 
 function openForm(type, addr, district, noDraft) {
-  $('#form').reset(); $('#moreT').replaceChildren(); tNo(); mgmtTouched = false; totalTouched = false; setEditMode(''); invReset(); propHide(); $('#propPicked').style.display = 'none';
+  $('#form').reset(); invKeep.L = {}; invKeep.T = {}; $('#moreT').replaceChildren(); tNo(); mgmtTouched = false; totalTouched = false; setEditMode(''); invReset(); propHide(); $('#propPicked').style.display = 'none';
   $$('.seg').forEach(s => { const first = s.querySelector('button'); s.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === first)); });
   if (['成交', '續約', '代管', '違約'].includes(type)) setSeg('type', type);
   $('#addr').value = addr || '';
@@ -995,6 +1015,7 @@ function collect() {
   d.objId = String(d.objId || '').trim();
   if (d.type === '代管') { d.feeT = d.feeT || '0'; if (d.mgmtMode === '一次收足') d.mgmtDay = ''; else { d.mgmtTotal = ''; d.dueM = ''; } }
   else { d.mgmtMode = ''; d.mgmtDay = d.mgmtTotal = d.dueM = ''; }
+  ['L', 'T'].forEach(k => { if (d['inv' + k] === '紙本') d['invAddr' + k] = ''; });
   if (!d.invAmtL && d.feeL) d.invAmtL = d.feeL;
   if (!d.invAmtT && d.feeT) d.invAmtT = d.feeT;
   ['acctL', 'acctT', 'acctM'].forEach((k, i) => { if (segVal(['payL', 'payT', 'payM'][i]) !== '匯款') d[k] = ''; });
@@ -1022,7 +1043,8 @@ function check(d) {
     const car = d['invAddr' + k], mail = d['invMail' + k];
     if (need && d['inv' + k] === '載具' && !car) miss.push(who + '手機載具');
     else if (car && !CAR_RE.test(car)) miss.push(`${who}手機載具格式（/ 開頭共 8 碼，例 /ABC1234）`);
-    if (mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) miss.push(who + '發票信箱格式');
+    if (d['inv' + k] === '紙本') { if (mail && !/@/.test(mail) && mail.length < 8) miss.push(who + '紙本發票寄送地址（要完整地址）'); }
+    else if (mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) miss.push(who + '發票信箱格式');
     if (invAuto[k] && !invAuto[k].ok) miss.push(`勾選「已向${k === 'L' ? '屋主' : '房客'}確認，繼續使用」`);
   });
   return miss;
