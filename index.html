@@ -55,6 +55,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
 .seg.wrap{display:grid;grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}.seg.wrap button{border-bottom:1px solid var(--line)}.seg.wrap button:nth-child(2n){border-inline-end:0}
 .done{border:2px solid #2e7d32 !important;background:#f3faf3 !important}.donebar{background:#2e7d32;color:#fff;font-weight:800;border-radius:10px;padding:6px 10px;margin:0 0 8px;font-size:15px}.miss{color:#8a5a00;font-size:13px;margin:4px 0 0}
 .prop-list{border:1px solid #e5dcc8;border-radius:12px;background:#fff;margin:-4px 0 10px;overflow:hidden}.prop-list button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #f1ead9;padding:10px 12px;font:inherit;font-size:14px;line-height:1.45}.prop-list button:last-child{border-bottom:0}.prop-list small{color:#8a7f6a;display:block}.prop-list .empty{padding:10px 12px;color:#8a7f6a;font-size:13px}
+.outk{display:grid;grid-template-columns:34px 1fr;align-items:center;width:100%;text-align:left;background:var(--amber);border:1px solid var(--g);border-radius:12px;padding:10px 12px;margin:0 0 8px;font:inherit;color:inherit}.outk span{grid-row:span 2;font-size:22px}.outk b{font-size:17px}.outk small{color:var(--mut)}.outk.no{background:#fff;border-color:var(--red)}.outk.no small{color:var(--red)}
 .mini{border:1px solid var(--gold);color:var(--gold);background:#fff;border-radius:99px;padding:4px 12px;font:inherit;font-size:13px;font-weight:700;margin-top:6px}
 .tag.p{color:var(--red);border-color:var(--red)}
 .big{font-size:30px;font-weight:900;margin:4px 0}
@@ -119,7 +120,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
   <button type="button" class="btn alt" data-home="reg" id="homeReg" style="display:none">🏛 實價登錄確定</button>
   <button type="button" class="btn alt" data-home="inv" id="homeInv">🧾 發票</button>
   <button type="button" class="btn alt" data-home="offer">💰 收斡旋（還沒成交）</button>
-  <button type="button" class="btn alt" data-home="out">🏠 退租上傳（終止契約書、水電瓦斯結算單）</button>
+  <button type="button" class="btn alt" data-home="out">🏠 退租（查合約、現況照片、水電表／上傳資料）</button>
   <button type="button" class="btn alt goUtil">💧 水電瓦斯結算</button>
   <button type="button" class="btn alt" data-home="dash" id="homeDash">📊 主管儀表板（業績目標）</button>
 </section>
@@ -301,7 +302,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
   <div class="nav"><button class="btn" data-go="form">回報案件</button></div>
   <button class="btn alt" id="goOffer2" style="margin-top:8px">💰 收斡旋（還沒成交）</button>
   <button type="button" class="btn alt goUtil" style="margin-top:8px">💧 水電瓦斯結算</button>
-  <button class="btn alt" id="goOut" style="margin-top:8px">🏠 退租上傳（終止契約書、水電瓦斯結算單）</button>
+  <button class="btn alt" id="goOut" style="margin-top:8px">🏠 退租（查合約、現況照片、水電表／上傳資料）</button>
   <button class="btn alt" id="goDash" style="margin-top:8px;display:none">📊 主管儀表板（業績目標）</button>
 </section>
 
@@ -321,8 +322,8 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
 </section>
 
 <section class="v" id="vOut">
-  <h2>🏠 退租上傳</h2>
-  <p class="mut" style="font-size:13px">輸入地址、大樓名稱或案名找物件資料夾。舊物件（系統上線前的）也找得到。</p>
+  <h2>🏠 退租</h2>
+  <p class="mut" style="font-size:13px">輸入地址或大樓名稱，選物件後就會列出合約書、現況照片和水電瓦斯表。舊物件也找得到。</p>
   <div class="sec">
     <label>搜尋<input id="oQ" placeholder="例：十全三路2號、美術大悅" autocomplete="off"></label>
     <button class="btn" id="oFind" style="margin-top:8px">搜尋</button>
@@ -1435,6 +1436,17 @@ $('#rfGo').addEventListener('click', async () => {
 });
 let oCase = null;
 
+/* v34.2 退租前先看這三樣：最新的合約、入住現況照片、起租水電瓦斯表。沒有檔案的直接標出來 */
+function outTop(r) {
+  const o = r.orig || { subs: r.subs || [], url: r.url, ym: '' }, rn = (r.renews || []).slice(-1)[0];
+  const pick = (l, re, no) => { const m = (l || []).filter(x => re.test(x.name) && !(no && no.test(x.name))); return m.find(x => x.count) || m[0]; };
+  const CT = /合約|契約/, NO = /代管|終止|原合約/, c1 = pick(o.subs, CT, NO), c2 = rn && pick(rn.subs, CT, NO);
+  const row = (ic, t, x, sub) => x && x.count
+    ? `<button type="button" class="outk" data-folder="${esc(x.url)}"><span>${ic}</span><b>${t}</b><small>${sub ? esc(sub) + '｜' : ''}${esc(x.count)} 個檔案</small></button>`
+    : `<button type="button" class="outk no" data-folder="${esc(x ? x.url : o.url)}"><span>${ic}</span><b>${t}</b><small>⚠️ ${x ? '資料夾是空的' : '找不到資料夾'}，請先確認有沒有放在別處</small></button>`;
+  return '<div style="font-weight:800;margin:4px 0 6px">退租前先看這些</div>' + (c2 ? row('📄', '最新續約合約', c2, rn.ym) : '') + row('📄', c2 ? '第一次的合約書' : '合約書', c1, o.ym) +
+    row('📷', '入住現況照片', pick(o.subs, /現況|照片/), o.ym) + row('💧', '起租時的水電瓦斯表', pick(o.subs, /水電|瓦斯/), o.ym);
+}
 // 選好物件後，列出資料夾連結（退租時比對合約、現況照片用）
 async function loadLinks(id) {
   const box = $('#oLinks'); box.innerHTML = '<span class="mut">讀取資料夾…</span>';
@@ -1448,7 +1460,7 @@ async function loadLinks(id) {
     $('#rfLab').textContent = oCase ? `（帶入 ${oCase.id} 的${oCase.feeLabel}，可修改）` : '（舊物件請自行填寫）'; rfCalc();
     const btn = (label, url, n) => `<button type="button" class="mini" style="margin:3px 4px 3px 0" data-folder="${esc(url)}">📂 ${esc(label)}${n !== '' && n != null ? `（${n}）` : ''}</button>`;
     const hd = t => `<div style="font-size:13px;font-weight:700;margin:10px 0 4px">${t}</div>`;
-    const tip = `<div class="mut" style="font-size:13px;margin-bottom:4px">退租時請打開比對合約與現況照片：</div>`;
+    const tip = '';
     if (r.orig) {
       box.innerHTML = tip + hd(`🏠 第一次成交（${esc(r.orig.ym)}）← 合約書、現況照片在這裡`) + btn('整個資料夾', r.orig.url, '') + r.orig.subs.map(x => btn(x.name, x.url, x.count)).join('') +
         (r.renews || []).map(v => hd(`🔁 續約（${esc(v.ym)}）`) + btn('續約資料夾', v.url, '') + v.subs.map(x => btn(x.name, x.url, x.count)).join('')).join('');
@@ -1456,6 +1468,7 @@ async function loadLinks(id) {
       box.innerHTML = tip + btn('整個資料夾', r.url, '') + r.subs.map(x => btn(x.name, x.url, x.count)).join('') + r.extra.map(x => btn(x.name, x.url, x.count)).join('') +
         (/【續約/.test(r.name) ? `<div class="mut" style="font-size:12px;margin-top:4px">找不到第一次成交的現況資料夾，請用地址再搜尋一次，選標示「現況」的那一筆</div>` : '');
     }
+    box.innerHTML = outTop(r) + `<details style="margin-top:8px"><summary class="mut">📂 看全部資料夾</summary>${box.innerHTML}</details>`;
   } catch (e) { box.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
 }
 $('#oLinks').addEventListener('click', e => { const fo = e.target.closest('[data-folder]'); if (!fo) return; const u = fo.dataset.folder; try { if (liff.isInClient()) liff.openWindow({ url: u, external: true }); else window.open(u, '_blank'); } catch (err) { window.open(u, '_blank'); } });
