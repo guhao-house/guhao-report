@@ -192,8 +192,14 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
       <label>代管費總額＊ <small>每月×月數</small><input id="mgmtTotal" inputmode="numeric" placeholder="元"></label>
       <label>預計入帳日<input id="dueM" type="date"></label>
     </div>
-    <div class="lb">付款方式<div class="seg" data-name="payM"><button type="button" data-v="匯款" class="on">匯款</button><button type="button" data-v="現金">現金</button><button type="button" data-v="其他">其他</button></div></div>
+    <div class="lb">付款方式<div class="seg wrap" data-name="payM"><button type="button" data-v="匯款" class="on">匯款</button><button type="button" data-v="現金">現金</button><button type="button" data-v="匯款＋現金">匯款＋現金</button><button type="button" data-v="其他">其他</button></div></div>
     <label class="acct" data-for="payM">匯款末五碼<input id="acctM" inputmode="numeric" maxlength="5"></label>
+    <div class="payMix hide" data-pay="M">
+      <div class="two"><label>匯款金額＊<input id="mixBM" inputmode="numeric" placeholder="元"></label><label>匯款末五碼<input id="mixNM" inputmode="numeric" maxlength="5"></label></div>
+      <label>現金金額＊<input id="mixCM" inputmode="numeric" placeholder="元"></label>
+      <div class="note" id="mixTM" aria-live="polite"></div>
+    </div>
+    <label class="payOth hide" data-pay="M">付款方式說明＊<input id="othM" maxlength="80" placeholder="例：支票，1/5 兌現"></label>
   </div>
 
   <div class="sec l">
@@ -202,8 +208,14 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
       <label>實際應收 (A)<span class="req-fee">＊</span><input id="feeL" inputmode="numeric" placeholder="元，不收填 0"></label>
       <label>預計入帳日<input id="dueL" type="date"></label>
     </div>
-    <div class="lb">付款方式<div class="seg" data-name="payL"><button type="button" data-v="匯款" class="on">匯款</button><button type="button" data-v="現金">現金</button><button type="button" data-v="其他">其他</button></div></div>
+    <div class="lb">付款方式<div class="seg wrap" data-name="payL"><button type="button" data-v="匯款" class="on">匯款</button><button type="button" data-v="現金">現金</button><button type="button" data-v="匯款＋現金">匯款＋現金</button><button type="button" data-v="其他">其他</button></div></div>
     <label class="acct" data-for="payL">匯款末五碼<input id="acctL" inputmode="numeric" maxlength="5"></label>
+    <div class="payMix hide" data-pay="L">
+      <div class="two"><label>匯款金額＊<input id="mixBL" inputmode="numeric" placeholder="元"></label><label>匯款末五碼<input id="mixNL" inputmode="numeric" maxlength="5"></label></div>
+      <label>現金金額＊<input id="mixCL" inputmode="numeric" placeholder="元"></label>
+      <div class="note" id="mixTL" aria-live="polite"></div>
+    </div>
+    <label class="payOth hide" data-pay="L">付款方式說明＊<input id="othL" maxlength="80" placeholder="例：支票，1/5 兌現"></label>
   </div>
 
   <div class="sec t hide-mgmt">
@@ -212,8 +224,14 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
       <label>實際應收 (B)<span class="req-fee">＊</span><input id="feeT" inputmode="numeric" placeholder="元，不收填 0"></label>
       <label>預計入帳日<input id="dueT" type="date"></label>
     </div>
-    <div class="lb">付款方式<div class="seg" data-name="payT"><button type="button" data-v="匯款" class="on">匯款</button><button type="button" data-v="現金">現金</button><button type="button" data-v="其他">其他</button></div></div>
+    <div class="lb">付款方式<div class="seg wrap" data-name="payT"><button type="button" data-v="匯款" class="on">匯款</button><button type="button" data-v="現金">現金</button><button type="button" data-v="匯款＋現金">匯款＋現金</button><button type="button" data-v="其他">其他</button></div></div>
     <label class="acct" data-for="payT">匯款末五碼<input id="acctT" inputmode="numeric" maxlength="5"></label>
+    <div class="payMix hide" data-pay="T">
+      <div class="two"><label>匯款金額＊<input id="mixBT" inputmode="numeric" placeholder="元"></label><label>匯款末五碼<input id="mixNT" inputmode="numeric" maxlength="5"></label></div>
+      <label>現金金額＊<input id="mixCT" inputmode="numeric" placeholder="元"></label>
+      <div class="note" id="mixTT" aria-live="polite"></div>
+    </div>
+    <label class="payOth hide" data-pay="T">付款方式說明＊<input id="othT" maxlength="80" placeholder="例：支票，1/5 兌現"></label>
   </div>
 
   <details class="sec">
@@ -591,9 +609,9 @@ function party(k, title, badge) {
   <div class="two"><label id="carBox${k}">手機載具 <small>/ 開頭 8 碼</small><input id="invAddr${k}" class="car" data-k="${k}" placeholder="/ABC1234" maxlength="8" autocapitalize="characters" autocomplete="off"></label><label>發票金額<input id="invAmt${k}" inputmode="numeric" placeholder="預設同服務費"></label></div>
   <label><span id="mailLb${k}">電子發票信箱 <small>（選填）</small></span><input id="invMail${k}" type="email" placeholder="name@example.com"></label>
   <div class="note" id="invHint${k}" style="display:none"></div>
-  <details><summary class="mut" style="margin:4px 0 10px">代理人、窗口／緊急聯絡人 ＋</summary>
+  <details><summary class="mut" style="margin:4px 0 10px" id="ctSum${k}">代理人、緊急聯絡人 ＋</summary>
   <div class="two"><label>代理人姓名<input id="agent${k}"></label><label>代理人電話<input id="agentTel${k}" type="tel"></label></div>
-  <div class="two"><label>窗口／緊急聯絡人<input id="contact${k}"></label><label>電話<input id="contactTel${k}" type="tel"></label></div></details>`;
+  <div class="two"><label><span id="ctLb${k}">緊急聯絡人姓名／關係</span><input id="contact${k}"></label><label>電話<input id="contactTel${k}" type="tel"></label></div></details>`;
 }
 $('#partyL').innerHTML = party('L', '出租方', '甲');
 $('#partyT').innerHTML = party('T', '承租方', '乙');
@@ -751,8 +769,64 @@ function invSwap(k, from, to) {
   else { z.post = m.value; m.value = z.mail || ''; c.value = z.car || ''; }
   if (invAuto[k]) { invAuto[k] = null; $('#invHint' + k).style.display = 'none'; }
 }
+/* ---- v34 服務費分兩種方式付：匯款＋現金，或「其他」自己填。
+   試算表的付款方式仍存「其他」，明細寫在末五碼那格：匯款 5,000（末五碼 12345）＋現金 10,000 ---- */
+const MIX = '匯款＋現金', MIX_RE = /^匯款 ([\d,]+)(?:（末五碼 (\d{1,5})）)?＋現金 ([\d,]+)$/;
+const payNum = v => Number(String(v || '').replace(/[^\d]/g, '')) || 0, th = n => n.toLocaleString('en-US');
+const payFee = k => payNum($(k === 'M' ? (segVal('mgmtMode') === '一次收足' ? '#mgmtTotal' : '#mgmtFee') : '#fee' + k).value);
+const payCash = d => ['L', 'T', 'M'].some(k => d['pay' + k] === '現金' || (d['pay' + k] === '其他' && MIX_RE.test(d['acct' + k] || '')));
+function payMode() {
+  ['L', 'T', 'M'].forEach(k => {
+    const v = segVal('pay' + k), fee = payFee(k), sum = payNum($('#mixB' + k).value) + payNum($('#mixC' + k).value);
+    $(`.payMix[data-pay="${k}"]`).classList.toggle('hide', v !== MIX);
+    $(`.payOth[data-pay="${k}"]`).classList.toggle('hide', v !== '其他');
+    const name = k === 'M' ? '代管費' : '服務費';
+    $('#mixT' + k).textContent = !sum ? `兩筆加起來要等於${name}${fee ? ' ' + th(fee) : ''}` : !fee ? `合計 ${th(sum)}` : sum === fee ? `✅ 合計 ${th(sum)}，跟${name}一樣` : `⚠️ 合計 ${th(sum)}，跟${name} ${th(fee)} 差 ${th(Math.abs(fee - sum))}`;
+  });
+}
+function payPack(d) {
+  ['L', 'T', 'M'].forEach(k => {
+    const v = d['pay' + k];
+    if (v === MIX) { const n = $('#mixN' + k).value.trim(); d['pay' + k] = '其他'; d['acct' + k] = `匯款 ${th(payNum($('#mixB' + k).value))}${n ? `（末五碼 ${n}）` : ''}＋現金 ${th(payNum($('#mixC' + k).value))}`; }
+    else if (v === '其他') d['acct' + k] = $('#oth' + k).value.trim();
+    else if (v !== '匯款') d['acct' + k] = '';
+  });
+}
+/* 修改案件時，把明細拆回各個欄位 */
+function payUnpack(d) {
+  ['L', 'T', 'M'].forEach(k => {
+    if (d['pay' + k] !== '其他') return;
+    const t = String(d['acct' + k] || ''), m = MIX_RE.exec(t); $('#acct' + k).value = '';
+    if (m) { d['pay' + k] = MIX; $('#mixB' + k).value = m[1].replace(/,/g, ''); $('#mixN' + k).value = m[2] || ''; $('#mixC' + k).value = m[3].replace(/,/g, ''); }
+    else $('#oth' + k).value = t;
+  });
+}
+function payMiss(d) {
+  const out = [];
+  [['L', '出租方服務費'], ['T', '承租方服務費'], ['M', '代管費']].forEach(([k, w]) => {
+    if (k === 'M' ? d.type !== '代管' : k === 'T' && d.type === '代管') return;
+    const v = segVal('pay' + k), fee = payFee(k), b = payNum($('#mixB' + k).value), c = payNum($('#mixC' + k).value), n = $('#mixN' + k).value.trim();
+    if (!fee) return;
+    if (v === '其他' && !$('#oth' + k).value.trim()) out.push(w + '的付款方式說明');
+    if (v !== MIX) return;
+    if (!b || !c) out.push(w + '的匯款金額和現金金額');
+    else if (b + c !== fee) out.push(`${w}：匯款＋現金合計 ${th(b + c)}，要等於 ${th(fee)}`);
+    if (n && !/^\d{5}$/.test(n)) out.push(w + '的匯款末五碼（5 個數字）');
+  });
+  return out;
+}
+/* 自然人填緊急聯絡人，公司填窗口 */
+function contactMode() {
+  ['L', 'T'].forEach(k => {
+    const co = !!$('#tax' + k).value.trim() || (k === 'T' && segVal('clientType') === '法人');
+    $('#ctLb' + k).textContent = co ? '公司窗口姓名／職稱' : '緊急聯絡人姓名／關係';
+    $('#contact' + k).placeholder = co ? '例：王小美／人資' : '例：王小美／母女';
+    $('#ctSum' + k).textContent = co ? '代理人、公司窗口 ＋' : '代理人、緊急聯絡人 ＋';
+  });
+}
+$('#form').addEventListener('input', () => { payMode(); contactMode(); });
 function refresh() {
-  termShow(); invMode();
+  termShow(); invMode(); payMode(); contactMode();
   const t = segVal('type'), mg = t === '代管', must = t === '成交' || t === '續約';
   $$('.only-mgmt').forEach(x => x.classList.toggle('hide', !mg));
   $$('.hide-mgmt').forEach(x => x.classList.toggle('hide', mg));
@@ -761,7 +835,7 @@ function refresh() {
   $$('.no-renew').forEach(x => x.classList.toggle('hide', t === '續約'));
   $$('.docs-new').forEach(x => { x.classList.toggle('hide', t === '續約'); if (t === '續約') x.querySelector('input').checked = false; });
   $$('.docs-renew').forEach(x => { x.classList.toggle('hide', t !== '續約'); if (t !== '續約') x.querySelector('input').checked = false; });
-  $$('.only-cash').forEach(x => x.classList.toggle('hide', ![segVal('payL'), segVal('payT'), mg ? segVal('payM') : ''].includes('現金')));
+  $$('.only-cash').forEach(x => x.classList.toggle('hide', ![segVal('payL'), segVal('payT'), mg ? segVal('payM') : ''].some(v => /現金/.test(v))));
   const dv = $('#dev').value, mk = $('#mkt').value, split = must && dv && mk && dv !== mk;
   $$('.only-split').forEach(x => x.classList.toggle('hide', !split));
   if (!split) $('#partial').checked = false;
@@ -793,7 +867,7 @@ function relogin() {
   try { liff.logout(); } catch (e) {}
   liff.login({ redirectUri: location.href });
 }
-const READS = ['invList', 'invImg', 'regList', 'mineCheck', 'ckOcr', 'ckList', 'ckImg', 'me', 'mine', 'goals', 'get', 'cc', 'propSearch', 'invLookup', 'outSearch', 'outSubs'];
+const READS = ['invList', 'invImg', 'regList', 'mineCheck', 'ckOcr', 'ckList', 'ckImg', 'me', 'mine', 'goals', 'get', 'cc', 'propSearch', 'invLookup', 'outSearch', 'outSubs', 'photoInfo'];
 async function api(action, extra = {}) {
   if (READS.includes(action)) return apiCall(action, extra);
   writing++;
@@ -911,7 +985,7 @@ async function openEdit(id) {
     const d = r.data;
     openForm(d.type || '成交', '', '', true);
     IDS.forEach(k => { if (d[k] !== undefined && $('#' + k)) $('#' + k).value = d[k]; });
-    tSplit();
+    tSplit(); payUnpack(d);
     SEGS.forEach(k => { if (d[k]) $$(`.seg[data-name="${k}"] button`).forEach(b => b.classList.toggle('on', b.dataset.v === d[k])); });
     const OLDD = { '合約書電子檔': '1.合約', '現況照片': '2.現況照片', '雙方證件': '3.證件', '水電瓦斯單電子檔': '4.水電瓦斯' };
     ['rentIncl', 'docs'].forEach(k => { const v = String(d[k] || '').split(',').map(x => k === 'docs' ? (OLDD[x] || x) : x); $$(`.chips[data-name="${k}"] input`).forEach(i => i.checked = v.includes(i.value)); });
@@ -1001,7 +1075,8 @@ async function shrink(file) {
 const IDS = ['dev','mkt','dealDate','signDate','handoverDate','objId','caseName','building','district','addr','start','end','mgmtMonths','rent','mgmtPct',
   'feeL','acctL','dueL','feeT','acctT','dueT','mgmtFee','mgmtDay','mgmtTotal','dueM','acctM','introPct','introFee','discReason','discAmt',
   'nameL','telL','taxL','agentL','agentTelL','invAddrL','invMailL','invAmtL','contactL','contactTelL',
-  'nameT','telT','taxT','agentT','agentTelT','invAddrT','invMailT','invAmtT','contactT','contactTelT','coopName','coopTel','coopFirm','note'];
+  'nameT','telT','taxT','agentT','agentTelT','invAddrT','invMailT','invAmtT','contactT','contactTelT','coopName','coopTel','coopFirm','note',
+  'mixBL','mixNL','mixCL','othL','mixBT','mixNT','mixCT','othT','mixBM','mixNM','mixCM','othM'];
 const SEGS = ['type','clientType','mgmtMode','payL','payT','payM','introBy','invL','invT','coop'];
 
 function collect() {
@@ -1018,7 +1093,7 @@ function collect() {
   ['L', 'T'].forEach(k => { if (d['inv' + k] === '紙本') d['invAddr' + k] = ''; });
   if (!d.invAmtL && d.feeL) d.invAmtL = d.feeL;
   if (!d.invAmtT && d.feeT) d.invAmtT = d.feeT;
-  ['acctL', 'acctT', 'acctM'].forEach((k, i) => { if (segVal(['payL', 'payT', 'payM'][i]) !== '匯款') d[k] = ''; });
+  payPack(d); Object.keys(d).forEach(k => { if (/^(mix[BNC]|oth)[LTM]$/.test(k)) delete d[k]; });
   if (d.introBy === '無') { d.introPct = ''; d.introFee = ''; }
   if (d.coop !== '有') { d.coopName = d.coopTel = d.coopFirm = ''; }
   d.partial = !$('#partial').closest('.only-split').classList.contains('hide') && $('#partial').checked;
@@ -1038,6 +1113,7 @@ function check(d) {
   if (must && d.feeL === '') miss.push('出租方服務費（不收填 0）');
   if (must && d.feeT === '') miss.push('承租方服務費（不收填 0）');
   if (t === '代管' && !d.mgmtFee) miss.push('每月代管費');
+  if (!d.partial) miss.push(...payMiss(d));
   if (t === '代管' && d.mgmtMode === '一次收足' && !d.mgmtTotal) miss.push('代管費總額');
   [['L', '出租方', !d.partial], ['T', '承租方', !d.partial && !!d.nameT]].forEach(([k, who, need]) => {
     const car = d['invAddr' + k], mail = d['invMail' + k];
@@ -1127,7 +1203,7 @@ $('#form').addEventListener('submit', async e => {
       ${d.type === '代管' ? `<div class="row"><span>代管費</span><b>${d.mgmtMode === '一次收足' ? '一次收足 ' + money(d.mgmtTotal) + '（' + esc(d.dueM) + '）' : '每月 ' + money(d.mgmtFee)}</b></div>` : `<div class="row"><span>承租方 (B)</span><b>${side('B', d.feeT, d.dueT)}</b></div>`}
       ${d.signDate ? '<p class="mut">記得在簽約後 28 天內把實價登錄資料交給秘書。</p>' : ''}
       ${r.pending ? `<p class="mut" style="color:#b3261e">已通知 ${esc(r.pending)} 補填其餘資料。</p>` : ''}
-      ${r.hasPhoto ? '' : '<p class="mut">尚未附單據。收款後到「我的案件」按「補單據」上傳收款證明（匯款單，或現金點鈔機＋雙方簽名信封照片）。</p>'}${[d.payL, d.payT, d.payM].includes('現金') ? '<p class="mut" style="color:#b3261e">💵 現金收款：請與秘書一起點鈔，雙方在信封簽名確認後才能放入保險箱。</p>' : ''}`;
+      ${r.hasPhoto ? '' : '<p class="mut">尚未附單據。收款後到「我的案件」按「補單據」上傳收款證明（匯款單，或現金點鈔機＋雙方簽名信封照片）。</p>'}${payCash(d) ? '<p class="mut" style="color:#b3261e">💵 現金收款：請與秘書一起點鈔，雙方在信封簽名確認後才能放入保險箱。</p>' : ''}`;
     show('vDone');
   } catch (err) { $('#fErr').textContent = err.message; }
   b.disabled = false; b.textContent = editId ? '儲存修改' : '送出給秘書';
@@ -1143,7 +1219,7 @@ function renderList(sel, list) {
 ${c.paid && !c.done ? `<span class="tag" style="color:#1b5e20;border-color:#2e7d32;background:#eef7ee">💰 已全部入帳</span><div class="miss">還缺：${esc((c.miss || []).join('、'))}</div>` : ''}
     <br><small>${esc(c.id)}｜${esc(c.date)}｜服務費 ${money(c.fee)}｜單據 ${Number(c.docs || 0)} 張</small>
     ${sel === '#mList' && c.pending && me && c.pending === me.name && c.editable ? `<br><button type="button" class="mini" style="background:#b3261e;color:#fff;border-color:#b3261e" data-edit="${esc(c.id)}">📝 補填資料</button>` : ''}
-    ${sel === '#mList' && c.mgmtUrl ? `<br><button type="button" class="mini" data-folder="${esc(c.mgmtUrl)}">📂 代管資料夾</button>` : ''}${sel === '#mList' && c.folderUrl ? `<br><button type="button" class="mini" data-folder="${esc(c.folderUrl)}">📂 雲端資料夾</button> <button type="button" class="mini" data-placed="${esc(c.id)}">✅ 已放好檔案</button>` : ''}
+    ${sel === '#mList' && c.mgmtUrl ? `<br><button type="button" class="mini" data-folder="${esc(c.mgmtUrl)}">📂 代管資料夾</button>` : ''}${sel === '#mList' && c.folderUrl ? `<br><button type="button" class="mini" data-folder="${esc(c.folderUrl)}">📂 雲端資料夾</button> <button type="button" class="mini" data-placed="${esc(c.id)}">✅ 已放好檔案</button>${['成交', '違約'].includes(c.type) ? `<br><button type="button" class="mini" data-plink="${esc(c.id)}">🔗 現況照片傳給客人</button><div class="plink"></div>` : ''}` : ''}
     ${c.houseTax ? `<br><span class="tag" style="${c.houseTax.st === '已完成' ? '' : 'color:#b3261e;border-color:#b3261e'}">🏛 房屋稅變更：${c.houseTax.st === '已完成' ? '已完成 ' + esc((c.houseTax.date || '').slice(5)) : '待秘書辦理（未完成不能結案）'}</span>` +
       (sel === '#mList' && c.houseTax.st !== '已完成' && mineSec ? `<br><button type="button" class="mini" style="background:#b3261e;color:#fff;border-color:#b3261e" data-tax="${esc(c.id)}" data-addr="${esc(c.addr)}" data-name="${esc(c.building || c.caseName || '')}">🏛 上傳房屋稅變更證明</button>` : '') +
       (sel === '#mList' && c.houseTax.url ? `<br><button type="button" class="mini" data-folder="${esc(c.houseTax.url.split('（')[0])}">📄 房屋稅變更證明（傳給房東）</button>` : '') : ''}
@@ -1465,6 +1541,33 @@ $('#rBack').addEventListener('click', () => openMine(bym(new Date())));
 /* ---- v33 發票：秘書上傳檔案，業務下載、傳給客戶（不發 LINE） ---- */
 let iD = null, iT = '', iCase = '', iPick = null;
 const goUrl = u => { try { if (liff.isInClient()) liff.openWindow({ url: u, external: true }); else window.open(u, '_blank'); } catch (err) { window.open(u, '_blank'); } };
+/* ---- v34 現況照片傳給客人：只分享「2.現況照片」這一層，合約、證件、收款都不會開放 ---- */
+const PLK = {};
+function plMsg(x, en) {
+  return en ? `Hello, here are the move-in condition photos of ${x.name}:\n${x.url}\n\nPlease check them and let us know if anything differs from the actual condition. Thank you!\nGOOD HOUSE`
+    : `您好，這是「${x.name}」的現況照片，請您查看：\n${x.url}\n\n如果跟現場狀況不一樣，請直接跟我說，謝謝您！\n固豪不動產外商租賃`;
+}
+function plDraw(box, id) {
+  const x = PLK[id], b = (a, t, st) => `<button type="button" class="mini" data-pldo="${a}" data-id="${esc(id)}"${st ? ` style="${st}"` : ''}>${t}</button> `, go = 'background:var(--g);color:var(--on);border-color:var(--g)';
+  box.innerHTML = `<div class="note" style="margin-top:8px">${!x.count ? '「2.現況照片」裡還沒有照片，請先上傳再傳給客人。'
+    : x.on ? `<b>✅ 連結已開啟（${x.count} 個檔案）</b><div>客人只能看照片，看不到合約、證件和收款資料。</div>${b('zh', '📋 複製中文訊息', go)}${b('en', '📋 複製英文訊息')}${b('see', '👀 打開看看')}${b('off', '🔒 關閉連結', 'color:var(--red);border-color:var(--red)')}`
+    : `<b>共 ${x.count} 個檔案</b><div>請先打開檢查，不要有證件、合約或別人的照片。產生後，拿到連結的人都能看。</div>${b('see', '👀 先檢查照片')}${b('on', '🔗 檢查過了，產生連結', go)}`}</div>`;
+}
+async function plOpen(btn) {
+  const id = btn.dataset.plink, box = btn.nextElementSibling;
+  if (box.innerHTML) { box.innerHTML = ''; return; }
+  const t = btn.textContent; btn.disabled = true; btn.textContent = '讀取中…';
+  try { PLK[id] = await api('photoInfo', { id }); plDraw(box, id); } catch (e) { alert(e.message); }
+  btn.disabled = false; btn.textContent = t;
+}
+async function plDo(btn) {
+  const id = btn.dataset.id, a = btn.dataset.pldo, x = PLK[id], box = btn.closest('.plink');
+  if (a === 'zh' || a === 'en') return copyText(plMsg(x, a === 'en'), btn);
+  if (a === 'see') { try { if (liff.isInClient()) liff.openWindow({ url: x.url, external: true }); else window.open(x.url, '_blank'); } catch (e) { window.open(x.url, '_blank'); } return; }
+  if (a === 'off' && !confirm('關閉後，客人手上的連結就打不開了。確定要關閉嗎？')) return;
+  const t = btn.textContent; btn.disabled = true; btn.textContent = '處理中…';
+  try { PLK[id] = await api('photoShare', { id, on: a === 'on' }); plDraw(box, id); } catch (e) { btn.disabled = false; btn.textContent = t; alert(e.message); }
+}
 async function copyText(t, b) {
   let ok = false;
   try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {
@@ -1481,12 +1584,17 @@ const invMsg = x => `您好，我是固豪不動產外商租賃的${invWho(x)}�
 const INV_EN = [[/代管/, 'management fee'], [/水電|瓦斯/, 'utilities'], [/服務費|仲介/, 'service fee']];
 const invMsgEn = x => `Hello, this is ${invWho(x)} from GOOD HOUSE Expat Leasing.\n\nThe e-invoice for your ${(INV_EN.find(k => k[0].test(x.item)) || [0, 'payment'])[1]} (${x.name}) has been issued. The total is NT$${Number(x.amt).toLocaleString('en-US')}. Please find the invoice file attached.\n\nIf you have any questions, please feel free to contact me. Thank you!`;
 const invTell = x => `${x.who}，${x.name}（${x.id}）${x.lab}的發票已經上傳了，請到成交回報「🧾 發票」下載，傳給客戶${x.client ? ' ' + x.client : ''}。傳完請按「已傳給客戶」，謝謝！`;
+/* v34 紙本發票：顯示寄送地址，可複製地址＋收件人寫信封 */
+const invEnv = x => `${x.post}\n${x.client || ''} 收`;
+const invPost = (x, k) => x.kind !== '紙本' || x.post === undefined ? '' : x.post
+  ? `<div class="ckst" style="margin:8px 0"><b>✉️ 紙本發票寄送地址</b><div style="font-size:16px;font-weight:700;margin:4px 0 6px;overflow-wrap:anywhere">${esc(x.post)}</div><button type="button" class="mini" ${k} data-do="post">📋 複製地址和收件人</button></div>`
+  : `<div class="mut" style="font-size:14px;margin:6px 0">✉️ 紙本發票，沒有填寄送地址。要郵寄的話，請先跟${esc(x.who || '業務')}確認。</div>`;
 function invCard(x) {
   const k = `data-i="${esc(x.id)}|${x.side}"`, can = me && ['秘書', '管理者'].includes(me.role), gold = 'style="background:var(--g);color:var(--on);border-color:var(--g)"';
   return `<li><b>${esc(x.name)}</b><div class="mut" style="font-size:14px;margin:2px 0 4px">${esc(x.addr)}</div>
     <span class="tag" style="font-weight:800">${esc(x.lab)}</span><span class="tag">${esc(x.type)}</span><span class="tag">負責傳給客戶：${esc(x.who || '—')}</span>${x.paid ? '' : '<span class="tag p">還沒入帳</span>'}${x.skip ? '<span class="tag">不用上傳</span>' : ''}
     <div class="ckkey"><div><span>客戶</span><b class="s">${esc(x.client || '—')}</b>${x.tax ? `<span>統編 ${esc(x.tax)}</span>` : ''}</div><div><span>${esc(x.item)}發票金額</span><b>${money(x.amt)}</b></div></div>
-    <small>${esc(x.id)}｜${esc(x.kind || '發票類型未填')}${x.carrier ? ' ' + esc(x.carrier) : ''}</small>
+    <small>${esc(x.id)}｜${esc(x.kind || '發票類型未填')}${x.carrier ? ' ' + esc(x.carrier) : ''}</small>${invPost(x, k)}
     ${x.at ? `<div class="ckst ${x.sent ? 'g' : ''}"><b>${x.sent ? '✅ 已傳給客戶' : '🧾 發票已開好，還沒傳給客戶'}</b>${esc(x.by)} ${esc(x.at.slice(5))} 上傳${x.sent ? `｜${esc(x.sentBy)} ${esc(x.sent.slice(5))} 傳送` : ''}</div>
       <div>${x.urls.map((u, i) => `<button type="button" class="mini" ${k} data-do="open" data-n="${i}">📄 開啟／下載${x.urls.length > 1 ? ' ' + (i + 1) : ''}</button> `).join('')}<button type="button" class="mini" ${k} data-do="share">📤 分享檔案</button> <button type="button" class="mini" ${k} data-do="msg">📋 複製給客戶的訊息</button> <button type="button" class="mini" ${k} data-do="msgen">📋 英文版訊息</button></div>
       <div><button type="button" class="mini" ${x.sent ? '' : gold} ${k} data-do="sent">${x.sent ? '還沒傳，改回來' : '✅ 已傳給客戶'}</button>${can ? ` <button type="button" class="mini" ${k} data-do="tell">📋 複製提醒業務的文字</button> <button type="button" class="mini" ${k} data-do="up">🔁 換檔案</button>` : ''}</div>`
@@ -1521,6 +1629,7 @@ $('#iList').addEventListener('click', async e => {
   const x = invFind(b.dataset.i), act = b.dataset.do, t = b.textContent; if (!x) return;
   if (act === 'open') return goUrl(x.urls[+b.dataset.n]);
   if (act === 'msg') return copyText(invMsg(x), b);
+  if (act === 'post') return copyText(invEnv(x), b);
   if (act === 'msgen') return copyText(invMsgEn(x), b);
   if (act === 'tell') return copyText(invTell(x), b);
   if (act === 'up') { iPick = { x, b }; $('#iFile').value = ''; $('#iFile').click(); return; }
@@ -1973,6 +2082,8 @@ $('#mList').addEventListener('click', e => {
   const iv = e.target.closest('[data-inv]'); if (iv) { openInvCase(iv.dataset.inv); return; }
   const sc = e.target.closest('[data-sec]'); if (sc) { openSec(sc.dataset.sec); return; }
   const fo = e.target.closest('[data-folder]'); if (fo) { const u = fo.dataset.folder; try { if (liff.isInClient()) liff.openWindow({ url: u, external: true }); else window.open(u, '_blank'); } catch (err) { window.open(u, '_blank'); } return; }
+  const pk = e.target.closest('[data-plink]'); if (pk) { plOpen(pk); return; }
+  const pa = e.target.closest('[data-pldo]'); if (pa) { plDo(pa); return; }
   const pl = e.target.closest('[data-placed]'); if (pl) { placed(pl); return; }
   const b = e.target.closest('[data-att]'); if (!b) return;
   aId = b.dataset.att; aMonth = ($('#mTabs .on') || {}).dataset?.m || ym(new Date());
