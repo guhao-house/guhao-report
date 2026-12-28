@@ -922,6 +922,7 @@ function route() {
   if (view === 'out') return openOut();
   if (view === 'dash') return openDash(bym(new Date()));
   if (view === 'home') return openHome();
+  if (p.get('con')) return openCon(p.get('con'), p.get('type') || '成交');
   if (view === 'offer') return openOffer();
   if (view === 'confirm') return openConfirm(p.get('m') || ym(new Date(new Date().setDate(0))));
   openForm(p.get('type'), p.get('addr') || '', p.get('district') || '');
@@ -1001,7 +1002,7 @@ async function openEdit(id) {
   } catch (e) { fail(e.message); }
 }
 /* ---- 草稿：填到一半被電話打斷，回來自動帶回 ---- */
-const DRAFT_KEY = 'gh_draft_v1';
+let DRAFT_KEY = 'gh_draft_v1', conRef = null;   // 從固豪助手合約帶入的，草稿分開存，不會蓋掉原本沒送完的
 const lsGet = () => { try { const x = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); return x && Date.now() - x.at < 7 * 864e5 ? x : null; } catch (e) { return null; } };
 const lsDel = () => { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} };
 let draftTimer = 0;
@@ -1037,6 +1038,8 @@ function draftBar(html, btns) {
   b.innerHTML = html ? `<div>${html}</div><div style="margin-top:6px">${btns}</div>` : '';
 }
 $('#draftBar').addEventListener('click', e => {
+  if (e.target.id === 'dCon' && conRef) { if (!confirm('要重新從合約帶入嗎？這一頁填的服務費和收款會清掉。')) return; clearTimeout(draftTimer); lsDel(); openCon(...conRef); return; }
+  if (e.target.id === 'dClear' && conRef) { clearTimeout(draftTimer); lsDel(); openCon(...conRef); return; }
   if (e.target.id === 'dClear') { lsDel(); openForm(segVal('type'), '', '', true); }
   if (e.target.id === 'dLoad') { const x = lsGet(); if (x) applyDraft(x); }
   if (e.target.id === 'dDrop') { lsDel(); draftBar(''); }
@@ -1051,6 +1054,7 @@ function offerDraft(type) {
 }
 
 function openForm(type, addr, district, noDraft) {
+  DRAFT_KEY = 'gh_draft_v1'; conRef = null;
   $('#form').reset(); invKeep.L = {}; invKeep.T = {}; $('#moreT').replaceChildren(); tNo(); mgmtTouched = false; totalTouched = false; setEditMode(''); invReset(); propHide(); $('#propPicked').style.display = 'none';
   $$('.seg').forEach(s => { const first = s.querySelector('button'); s.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === first)); });
   if (['成交', '續約', '代管', '違約'].includes(type)) setSeg('type', type);
@@ -1063,6 +1067,52 @@ function openForm(type, addr, district, noDraft) {
   draftBar('');
   refresh(); show('vForm');
   if (!noDraft && !addr) offerDraft(type);
+}
+
+/* ---- v35 從固豪助手的合約帶入：簽回的合約按「回報成交」過來，物件、雙方、租期、租金自動填好。
+   只是幫忙填表，送件、查重、業績都照原本的規則；帶不進來就照舊自己填 ---- */
+const ASSIST_URL = 'https://script.google.com/macros/s/AKfycbwM0uge3Lla5j55zlI-HeeCGC7DKRu6CPO7jLcU7Maonno5lEahBE9ayooHBPnsH4v6hg/exec';
+async function conGet(id, kind) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 30000);
+  try {
+    const r = await fetch(ASSIST_URL, { method: 'POST', body: JSON.stringify({ action: 'cdeal', idToken, data: { id, kind } }), signal: ac.signal }), j = await r.json();
+    if (!j.ok) throw new Error(j.error || '讀不到合約');
+    return j.cd;
+  } catch (e) { throw new Error(/[\u4e00-\u9fff]/.test(e.message) ? e.message : '網路不穩，讀不到合約'); }
+  finally { clearTimeout(t); }
+}
+function conFill(v) {
+  let n = 0;
+  IDS.forEach(k => { if (v[k] && $('#' + k)) { $('#' + k).value = v[k]; if ($('#' + k).value) n++; } });
+  tSplit();
+  ['type', 'clientType'].forEach(k => { if (v[k]) $$(`.seg[data-name="${k}"] button`).forEach(b => b.classList.toggle('on', b.dataset.v === v[k])); });
+  if (v.rentIncl) { const l = v.rentIncl.split(','); $$('.chips[data-name="rentIncl"] input').forEach(i => i.checked = l.includes(i.value)); }
+  if (v.type === '代管' && num('rent') && !$('#mgmtFee').value) $('#mgmtFee').value = Math.round(num('rent') * num('mgmtPct') / 100);
+  refresh(); return n;
+}
+async function openCon(id, kind) {
+  show('vLoad'); $('#loadMsg').textContent = '從固豪助手帶入合約…';
+  if (!/^[A-Z]\d{6}$/.test(id) || !['成交', '續約', '代管'].includes(kind)) return fail('連結不完整，請回固豪助手再按一次「回報」');
+  const key = 'gh_draft_' + id + '_' + kind, again = '<button type="button" class="mini" id="dCon">重新從合約帶入</button>'; let c;
+  try { c = await conGet(id, kind); }
+  catch (e) {
+    if (/登入已過期/.test(e.message)) { let last = 0; try { last = Number(sessionStorage.getItem('gh_relogin') || 0); } catch (_) {} if (Date.now() - last > 60000) return relogin(); }
+    openForm(kind, '', '', true); DRAFT_KEY = key; conRef = [id, kind];
+    const x = lsGet(); if (x) { applyDraft(x); return; }
+    draftBar(`⚠️ 合約 ${esc(id)} 沒有帶進來：${esc(e.message)}。<br><small class="mut">可以再試一次，或照原本的方式自己填。</small>`, '<button type="button" class="mini" id="dClear">再試一次</button>'); return;
+  }
+  if (c.pub) return fail('公證案請照原本的方式，在成交回報自己填。');
+  if (c.no) return fail(`這份合約的「${kind}」已經回報過了：${c.no}。\n要看或修改，請到「我的案件」，不要再送一次。`);
+  if (c.offer) {
+    await openEdit(c.offer); if (editId !== c.offer) return;
+    const n = conFill(c.v);
+    $('#offerBar').innerHTML += `<div style="margin-top:6px">合約 ${esc(id)} 的資料已帶入 ${n} 欄。請核對，再補服務費、收款和發票。</div>`; return;
+  }
+  openForm(kind, '', '', true); DRAFT_KEY = key; conRef = [id, kind];
+  const x = lsGet();
+  if (x && x.v && !x.editId) { applyDraft(x); draftBar(`✅ 已帶回 ${hm(x.at)} 沒送完的資料（合約 ${esc(id)}），接著填就好。<br><small class="mut">合約後來有改過，請按「重新從合約帶入」。照片要重新選一次。</small>`, again); return; }
+  const n = conFill(c.v);
+  draftBar(`✅ 從固豪助手合約 ${esc(id)} 帶入 ${n} 欄，請核對一次。<br><small class="mut">還要自己填：服務費、收款、發票${kind === '代管' ? '、代管費（先用 10% 試算）' : ''}。同一件不要再從 LINE 另外送。</small>`, again);
 }
 
 async function shrink(file) {
