@@ -95,6 +95,9 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
 .ckshot{max-width:100%;border-radius:10px;margin-top:8px;display:block;border:1px solid var(--line)}
 .cktip{display:block;font-size:13px;color:var(--mut);font-weight:400;margin-top:4px}
 
+/* v36 放在固豪助手裡：標題列由助手畫 */
+body:not(.emb) .embo{display:none!important}
+.emb [data-reload],.emb>header,.emb .goUtil,.emb #goOffer,.emb #ofBack,.emb #oBack,.emb #dAgain,.emb [data-close],.emb .vals{display:none!important}.emb .spin{margin-top:40px}
 </style>
 </head>
 <body>
@@ -288,7 +291,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
   <div class="ok">✓</div>
   <h2 style="text-align:center">已送出給秘書</h2>
   <div class="sec" id="dCard"></div>
-  <button class="btn" id="dAgain">再回報一筆</button>
+  <button class="btn embo" type="button" data-emb="back">完成，返回</button><button class="btn alt embo" type="button" data-go="mine">看我的案件</button><button class="btn" id="dAgain">再回報一筆</button>
   <button class="btn alt" data-close>關閉</button>
   <div class="vals"><p>固豪三大核心價值</p><ol><li>誠信，是我們唯一的通行證</li><li>用專業，把複雜變簡單</li><li>共好，才能走得更遠</li></ol></div>
 </section>
@@ -551,7 +554,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
   </div>
 </section>
 
-<section class="v" id="vErr"><h2>發生問題</h2><p id="eMsg"></p><button class="btn" onclick="location.reload()">重新載入</button></section>
+<section class="v" id="vErr"><h2>發生問題</h2><p id="eMsg"></p><button class="btn embo" type="button" data-emb="back">返回</button><button class="btn alt embo" type="button" data-emb="line">改用原本的方式開啟 ↗</button><button class="btn" data-reload onclick="location.reload()">重新載入</button></section>
 </main>
 
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
@@ -594,6 +597,9 @@ async function needLiff() {
   for (let i = 0; i < 2 && typeof liff === 'undefined'; i++) await loadLiff();
   if (typeof liff === 'undefined') throw new Error('LINE 登入沒有載入，現在不能回報。請關掉這一頁，從 LINE「固豪內部回報」重新打開；還是不行，請改用手機。');
 }
+// v36 在固豪助手裡面開（同一個網站的 iframe）：用助手的登入，不用再經過 LINE。直接打開這個網址的，照原本要 LINE 登入
+const EMB = (() => { try { return parent !== window && parent.location.origin === location.origin && parent.ghRep && new URLSearchParams(location.search).get('in') === '1' ? parent.ghRep : null; } catch (e) { return null; } })();
+if (EMB) document.body.classList.add('emb');
 let idToken = '', me = null, dirty = false, writing = 0;   // dirty：這一頁有填過東西；writing：正在送出或上傳
 
 function show(id) {
@@ -867,6 +873,7 @@ $('#mgmtFee').addEventListener('input', () => mgmtTouched = true);
 
 /* ---- API ---- */
 function relogin() {
+  if (EMB) { const m = '登入時間到了，請按「返回」，重新登入固豪助手。'; me ? fail(m + '填到一半的回報成交有存草稿。') : EMB.bad(m); return; }
   try { sessionStorage.setItem('gh_relogin', String(Date.now())); } catch (e) {}
   try { liff.logout(); } catch (e) {}
   liff.login({ redirectUri: location.href });
@@ -878,7 +885,7 @@ async function api(action, extra = {}) {
   try { const r = await apiCall(action, extra); dirty = false; return r; } finally { writing--; }
 }
 async function apiCall(action, extra) {
-  const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action, idToken, ...extra }) });
+  const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action, ...(EMB ? EMB.auth() : { idToken }), ...extra }) });
   const j = await r.json();
   if (!j.ok && /登入已過期/.test(j.error || '')) {
     let last = 0; try { last = Number(sessionStorage.getItem('gh_relogin') || 0); } catch (e) {}
@@ -889,7 +896,7 @@ async function apiCall(action, extra) {
 }
 async function start() {
   try {
-    {
+    if (!EMB) {
       await needLiff();
       await liff.init({ liffId: LIFF_ID });
       if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
@@ -901,8 +908,8 @@ async function start() {
     }
     const r = await api('me');
     if (!r.bound) { $('#who').textContent = '尚未綁定'; show('vBind'); return; }
-    setMe(r); route();
-  } catch (e) { fail(e.message); }
+    setMe(r); EMB ? EMB.ready() : route();
+  } catch (e) { EMB ? EMB.bad(e.message) : fail(e.message); }
 }
 
 function setMe(r) {
@@ -913,8 +920,8 @@ function setMe(r) {
   $('#dev').innerHTML = opts; $('#mkt').innerHTML = opts;
 }
 
-function route() {
-  const p = new URLSearchParams(location.search);
+function route(q) {
+  const p = new URLSearchParams(q === undefined ? location.search : q);
   const view = p.get('view') || 'form';
   if (view === 'mine') return openMine(bym(new Date()));
   if (view === 'cc' && p.get('id')) return openCC(p.get('id'));
@@ -1080,7 +1087,7 @@ const ASSIST_URL = 'https://script.google.com/macros/s/AKfycbwM0uge3Lla5j55zlI-H
 async function conGet(id, kind, wo) {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 30000);
   try {
-    const r = await fetch(ASSIST_URL, { method: 'POST', body: JSON.stringify({ action: wo ? 'wdeal' : 'cdeal', idToken, data: { id, kind } }), signal: ac.signal }), j = await r.json();
+    const r = await fetch(ASSIST_URL, { method: 'POST', body: JSON.stringify({ action: wo ? 'wdeal' : 'cdeal', ...(EMB ? EMB.auth2() : { idToken }), data: { id, kind } }), signal: ac.signal }), j = await r.json();
     if (!j.ok) throw new Error(j.error || '讀不到資料');
     return wo ? j.wd : j.cd;
   } catch (e) { throw new Error(/[\u4e00-\u9fff]/.test(e.message) ? e.message : '網路不穩，讀不到助手的資料'); }
@@ -2073,7 +2080,7 @@ $('#ofGo').addEventListener('click', async () => {
     const f = $('#ofPhoto').files[0]; if (f) d.photo = await shrink(f);
     const r = await api('offer', { data: d });
     b.style.display = 'none'; $('#ofDone').style.display = '';
-    $('#ofDone').innerHTML = `<div class="sec"><b>已送出 ✓ ${esc(r.id)}</b><p class="mut">秘書已收到通知${r.ck ? '，並已送查帳' : ''}。房東同意後，到「我的案件」按「✅ 斡旋成立」補成交資料；沒成就按「↩︎ 退斡旋」。</p>${d.pay === '現金' ? '<p class="mut" style="color:#b3261e">💵 現金：請與秘書一起點鈔，雙方在信封簽名確認後才能放入保險箱。點完鈔到「我的案件」按「🔎 查帳」，附上照片請秘書點收。</p>' : ''}<button type="button" class="btn" id="ofMine">到我的案件</button></div>`;
+    $('#ofDone').innerHTML = `<div class="sec"><b>已送出 ✓ ${esc(r.id)}</b><p class="mut">秘書已收到通知${r.ck ? '，並已送查帳' : ''}。房東同意後，到「我的案件」按「✅ 斡旋成立」補成交資料；沒成就按「↩︎ 退斡旋」。</p>${d.pay === '現金' ? '<p class="mut" style="color:#b3261e">💵 現金：請與秘書一起點鈔，雙方在信封簽名確認後才能放入保險箱。點完鈔到「我的案件」按「🔎 查帳」，附上照片請秘書點收。</p>' : ''}<button type="button" class="btn embo" data-emb="back">完成，返回</button><button type="button" class="btn" id="ofMine">到我的案件</button></div>`;
     $('#ofMine').onclick = () => openMine(bym(new Date()));
   } catch (e) { $('#ofErr').textContent = e.message; }
   b.disabled = false; b.textContent = '送出收斡旋';
@@ -2273,6 +2280,21 @@ document.addEventListener('click', e => {
   if (g) g.dataset.go === 'mine' ? openMine(bym(new Date())) : openForm('成交', '', '');
   if (e.target.closest('[data-close]')) { if (liff.isInClient()) liff.closeWindow(); else history.back(); }
 });
+
+/* v36 給固豪助手叫用：打開哪一頁、離開前檢查。返回 busy＝還在送、ask＝有資料沒送出 */
+if (EMB) {
+  window.embOpen = q => { if (!me) return false; route(q); return true; };
+  window.embStart = start;
+  window.embFail = m => fail(m);
+  window.embLeave = () => {
+    const on = ($('.v.on') || {}).id;
+    if (writing > 0 || [...$$('.v.on .btn:disabled')].some(b => b.offsetParent)) return 'busy';
+    if (dirty && on === 'vForm' && !editId) { clearTimeout(draftTimer); saveDraft(); dirty = false; return 'draft'; }
+    return dirty ? 'ask' : 'ok';
+  };
+  window.embDrop = () => { if (($('.v.on') || {}).id === 'vForm' && editId) { clearTimeout(draftTimer); const x = lsGet(); if (x && x.editId === editId) lsDel(); } dirty = false; show('vLoad'); $('#loadMsg').textContent = '連線中…'; };
+  document.addEventListener('click', e => { const b = e.target.closest('[data-emb]'); if (b) b.dataset.emb === 'back' ? EMB.back() : EMB.line(); });
+}
 
 start();
 }
