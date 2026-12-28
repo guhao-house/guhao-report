@@ -433,6 +433,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
   <h2>💰 收斡旋</h2>
   <div class="note red">📌 斡旋金<b>至少收 0.5 個月租金</b>（依出價月租金計算），例如月租 30,000 → 斡旋金至少 15,000。</div>
   <div class="note">只收到斡旋金、房東還沒同意時用這個。房東同意後，到「我的案件」按「✅ 斡旋成立」補成交資料；沒成就按「↩︎ 退斡旋」。</div>
+  <div class="note" id="ofBar" style="display:none"></div>
   <div class="sec">
     <div class="two"><label>開發專員<select id="ofDev"></select></label><label>行銷專員<select id="ofMkt"></select></label></div>
     <label>🔎 從物件總表帶入（選填）<small>打大樓名稱、案名或地址的幾個字，點選就會填好</small><input id="ofQ" placeholder="例：民生臻愛、中山一路14-6" autocomplete="off"></label><div class="prop-list" id="ofList" style="display:none"></div>
@@ -925,6 +926,7 @@ function route() {
   if (view === 'dash') return openDash(bym(new Date()));
   if (view === 'home') return openHome();
   if (p.get('con')) return openCon(p.get('con'), p.get('type') || '成交');
+  if (p.get('wo')) return openWo(p.get('wo'));
   if (view === 'offer') return openOffer();
   if (view === 'confirm') return openConfirm(p.get('m') || ym(new Date(new Date().setDate(0))));
   openForm(p.get('type'), p.get('addr') || '', p.get('district') || '');
@@ -1004,6 +1006,7 @@ async function openEdit(id) {
   } catch (e) { fail(e.message); }
 }
 /* ---- 草稿：填到一半被電話打斷，回來自動帶回 ---- */
+let SRC = '';   // v35.2 從固豪助手帶過來的合約或斡旋單編號，送件時一起送，後台同一份只收一次
 let DRAFT_KEY = 'gh_draft_v1', conRef = null;   // 從固豪助手合約帶入的，草稿分開存，不會蓋掉原本沒送完的
 const lsGet = () => { try { const x = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); return x && Date.now() - x.at < 7 * 864e5 ? x : null; } catch (e) { return null; } };
 const lsDel = () => { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} };
@@ -1056,7 +1059,7 @@ function offerDraft(type) {
 }
 
 function openForm(type, addr, district, noDraft) {
-  DRAFT_KEY = 'gh_draft_v1'; conRef = null;
+  DRAFT_KEY = 'gh_draft_v1'; conRef = null; SRC = '';
   $('#form').reset(); invKeep.L = {}; invKeep.T = {}; $('#moreT').replaceChildren(); tNo(); mgmtTouched = false; totalTouched = false; setEditMode(''); invReset(); propHide(); $('#propPicked').style.display = 'none';
   $$('.seg').forEach(s => { const first = s.querySelector('button'); s.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === first)); });
   if (['成交', '續約', '代管', '違約'].includes(type)) setSeg('type', type);
@@ -1074,13 +1077,13 @@ function openForm(type, addr, district, noDraft) {
 /* ---- v35 從固豪助手的合約帶入：簽回的合約按「回報成交」過來，物件、雙方、租期、租金自動填好。
    只是幫忙填表，送件、查重、業績都照原本的規則；帶不進來就照舊自己填 ---- */
 const ASSIST_URL = 'https://script.google.com/macros/s/AKfycbwM0uge3Lla5j55zlI-HeeCGC7DKRu6CPO7jLcU7Maonno5lEahBE9ayooHBPnsH4v6hg/exec';
-async function conGet(id, kind) {
+async function conGet(id, kind, wo) {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 30000);
   try {
-    const r = await fetch(ASSIST_URL, { method: 'POST', body: JSON.stringify({ action: 'cdeal', idToken, data: { id, kind } }), signal: ac.signal }), j = await r.json();
-    if (!j.ok) throw new Error(j.error || '讀不到合約');
-    return j.cd;
-  } catch (e) { throw new Error(/[\u4e00-\u9fff]/.test(e.message) ? e.message : '網路不穩，讀不到合約'); }
+    const r = await fetch(ASSIST_URL, { method: 'POST', body: JSON.stringify({ action: wo ? 'wdeal' : 'cdeal', idToken, data: { id, kind } }), signal: ac.signal }), j = await r.json();
+    if (!j.ok) throw new Error(j.error || '讀不到資料');
+    return wo ? j.wd : j.cd;
+  } catch (e) { throw new Error(/[\u4e00-\u9fff]/.test(e.message) ? e.message : '網路不穩，讀不到助手的資料'); }
   finally { clearTimeout(t); }
 }
 function conFill(v) {
@@ -1099,18 +1102,18 @@ async function openCon(id, kind) {
   try { c = await conGet(id, kind); }
   catch (e) {
     if (/登入已過期/.test(e.message)) { let last = 0; try { last = Number(sessionStorage.getItem('gh_relogin') || 0); } catch (_) {} if (Date.now() - last > 60000) return relogin(); }
-    openForm(kind, '', '', true); DRAFT_KEY = key; conRef = [id, kind];
+    openForm(kind, '', '', true); DRAFT_KEY = key; conRef = [id, kind]; if (/網路不穩/.test(e.message)) SRC = id;
     const x = lsGet(); if (x) { applyDraft(x); return; }
     draftBar(`⚠️ 合約 ${esc(id)} 沒有帶進來：${esc(e.message)}。<br><small class="mut">可以再試一次，或照原本的方式自己填。</small>`, '<button type="button" class="mini" id="dClear">再試一次</button>'); return;
   }
   if (c.pub) return fail('公證案請照原本的方式，在成交回報自己填。');
   if (c.no) return fail(`這份合約的「${kind}」已經回報過了：${c.no}。\n要看或修改，請到「我的案件」，不要再送一次。`);
   if (c.offer) {
-    await openEdit(c.offer); if (editId !== c.offer) return;
+    await openEdit(c.offer); if (editId !== c.offer) return; SRC = id;
     const n = conFill(c.v);
     $('#offerBar').innerHTML += `<div style="margin-top:6px">合約 ${esc(id)} 的資料已帶入 ${n} 欄。請核對，再補服務費、收款和發票。</div>`; return;
   }
-  openForm(kind, '', '', true); DRAFT_KEY = key; conRef = [id, kind];
+  openForm(kind, '', '', true); DRAFT_KEY = key; conRef = [id, kind]; SRC = id;
   const x = lsGet();
   if (x && x.v && !x.editId) { applyDraft(x); draftBar(`✅ 已帶回 ${hm(x.at)} 沒送完的資料（合約 ${esc(id)}），接著填就好。<br><small class="mut">合約後來有改過，請按「重新從合約帶入」。照片要重新選一次。</small>`, again); return; }
   const n = conFill(c.v);
@@ -1215,7 +1218,7 @@ async function dupFind(d) {
 
 $('#form').addEventListener('submit', async e => {
   e.preventDefault();
-  const d = collect(), miss = check(d);
+  const d = collect(), miss = check(d); if (SRC) d.src = SRC;
   if (miss.length) { $('#fErr').textContent = '請填寫：' + miss.join('、'); return; }
   if (me && me.role === '業務' && d.dev !== me.name && d.mkt !== me.name) { $('#fErr').textContent = '開發或行銷專員其中一位必須是你自己'; return; }
   const dt = dateCheck(d);
@@ -2006,6 +2009,7 @@ $('#ofAi').addEventListener('click', e => { const b = e.target.closest('[data-k5
 $('#ofCk').addEventListener('input', e => { if (e.target.dataset.kf) of5[e.target.dataset.kf] = e.target.value; });
 $('#ofCk').addEventListener('change', e => { if (e.target.id === 'oNo5') { of5.nofive = e.target.checked; ofCkDraw(); } });
 function openOffer() {
+  SRC = ''; $('#ofBar').style.display = 'none';
   const opts = '<option value="">（無）</option>' + ((me && me.staff) || []).map(n => `<option>${esc(n)}</option>`).join('');
   $('#ofDev').innerHTML = opts; $('#ofMkt').innerHTML = opts;
   if (me && (me.staff || []).includes(me.name)) $('#ofDev').value = me.name;
@@ -2014,6 +2018,28 @@ function openOffer() {
   $('#ofDate').value = ymd(new Date()); $$('#ofPay button').forEach(x => x.classList.remove('on')); $('#ofCash').style.display = 'none';
   $('#ofErr').textContent = ''; $('#ofGo').style.display = ''; $('#ofGo').disabled = false; $('#ofDone').style.display = 'none';
   show('vOffer');
+}
+/* v35.2 從固豪助手的斡旋單帶入：物件、出價、斡旋金、日期、收取方式。只幫忙填表，送件和查帳照原本的規則 */
+async function openWo(id) {
+  show('vLoad'); $('#loadMsg').textContent = '從固豪助手帶入斡旋單…';
+  if (!/^W\d{6}$/.test(id)) return fail('連結不完整，請回固豪助手再按一次「登記收斡旋」');
+  let c;
+  try { c = await conGet(id, '', true); }
+  catch (e) {
+    if (/登入已過期/.test(e.message)) { let last = 0; try { last = Number(sessionStorage.getItem('gh_relogin') || 0); } catch (_) {} if (Date.now() - last > 60000) return relogin(); }
+    openOffer(); if (/網路不穩/.test(e.message)) SRC = id;
+    $('#ofBar').innerHTML = `⚠️ 斡旋單 ${esc(id)} 沒有帶進來：${esc(e.message)}。<br><button type="button" class="mini" id="ofRe">再試一次</button> 或照原本的方式自己填。`;
+    $('#ofBar').style.display = ''; $('#ofRe').onclick = () => openWo(id); return;
+  }
+  if (c.no) return fail(`這份斡旋單已經登記過了：${c.no}。\n要看或修改，請到「我的案件」，不要再送一次。`);
+  openOffer(); SRC = id;
+  const v = c.v, miss = [], pick = (k, x, t) => { $(k).value = x || ''; if (x && $(k).value !== x) { $(k).value = ''; miss.push(t); } };
+  pick('#ofDev', v.dev, '開發專員 ' + v.dev); pick('#ofMkt', v.mkt, '行銷專員 ' + v.mkt);
+  if (DISTRICTS.includes(v.district)) $('#ofDist').value = v.district; else miss.push('行政區');
+  [['#ofBld', 'building'], ['#ofAddr', 'addr'], ['#ofRent', 'rent'], ['#ofAmt', 'amt'], ['#ofDate', 'date'], ['#ofNote', 'note']].forEach(([k, x]) => { if (v[x]) $(k).value = v[x]; });
+  $$('#ofPay button').forEach(x => x.classList.toggle('on', x.dataset.v === v.pay)); $('#ofCash').style.display = v.pay === '現金' ? '' : 'none'; ofCkDraw(); ofHint();
+  $('#ofBar').innerHTML = `✅ 從固豪助手斡旋單 ${esc(id)} 帶入，請核對一次。<br><small class="mut">再放${v.pay === '匯款' ? '匯款截圖、填末五碼' : '收據照片'}就能送出。實際收到的金額跟斡旋單不一樣，請先跟主管確認。</small>${miss.length ? `<br><b>這幾項帶不進來，請自己選：${esc(miss.join('、'))}</b>` : ''}`;
+  $('#ofBar').style.display = '';
 }
 $('#goOffer').addEventListener('click', openOffer);
 $('#goOffer2').addEventListener('click', openOffer);
@@ -2028,7 +2054,7 @@ function ofHint() {
 $('#ofRent').addEventListener('input', ofHint); $('#ofAmt').addEventListener('input', ofHint);
 $('#ofGo').addEventListener('click', async () => {
   const d = { dev: $('#ofDev').value, mkt: $('#ofMkt').value, caseName: $('#ofCase').value.trim(), building: $('#ofBld').value.trim(), district: $('#ofDist').value,
-    addr: $('#ofAddr').value.trim(), rent: $('#ofRent').value, amt: $('#ofAmt').value, date: $('#ofDate').value, pay: ($('#ofPay .on') || {}).dataset?.v || '', note: $('#ofNote').value.trim() };
+    addr: $('#ofAddr').value.trim(), rent: $('#ofRent').value, amt: $('#ofAmt').value, date: $('#ofDate').value, pay: ($('#ofPay .on') || {}).dataset?.v || '', note: $('#ofNote').value.trim() }; if (SRC) d.src = SRC;
   const miss = [];
   if (!d.building) miss.push('委託大樓名稱'); if (!d.addr) miss.push('物件地址'); if (!(Number(String(d.amt).replace(/[^\d.]/g, '')) > 0)) miss.push('斡旋金額'); if (!d.date) miss.push('收斡旋日期'); if (!d.pay) miss.push('收取方式');
   if (!d.dev && !d.mkt) miss.push('開發或行銷專員');
