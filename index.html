@@ -522,7 +522,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
 
 <section class="v" id="vCC">
   <h2 id="ccTitle">物件成交紀錄單</h2>
-  <p class="mut" style="font-size:13px">電腦：按「列印」直接印。手機：按「下載 PDF」後用 PDF 開啟再列印或轉傳。</p>
+  <p class="mut" style="font-size:13px">電腦：按「列印」直接印。手機：按「下載 PDF」，再選「儲存到檔案」、「列印」或傳到 LINE。</p>
   <div class="note red" id="ccDraft" style="display:none"></div>
   <button class="btn" id="ccPrint">🖨 列印</button>
   <a class="btn alt" id="ccPdf" style="display:block;text-align:center;text-decoration:none;margin-top:8px" download>下載 PDF</a>
@@ -1697,7 +1697,7 @@ $('#sGo').addEventListener('click', async () => {
 });
 
 /* ---- 列印成交紀錄單 ---- */
-let ccUrl = '';
+let ccUrl = '', ccFile = null;
 async function openCC(id) {
   show('vLoad'); $('#loadMsg').textContent = '產生成交紀錄單…';
   try {
@@ -1708,14 +1708,22 @@ async function openCC(id) {
     if (ccUrl) URL.revokeObjectURL(ccUrl);
     const bin = atob(r.pdf), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     ccUrl = URL.createObjectURL(new Blob([u8], { type: 'application/pdf' }));
-    const a = $('#ccPdf'); a.href = ccUrl; a.download = r.name;
+    const a = $('#ccPdf'); a.href = ccUrl; a.download = r.name; a.textContent = '下載 PDF';
+    try { ccFile = new File([u8], /\.pdf$/i.test(r.name) ? r.name : r.name + '.pdf', { type: 'application/pdf' }); } catch (e) { ccFile = null; }
     const f = $('#ccFrame'); f.srcdoc = r.html;
     show('vCC');
     const box = f.parentElement, k = Math.min(1, (box.clientWidth - 2) / 794);
     f.style.transform = `scale(${k})`; box.style.height = Math.ceil(1123 * k) + 'px';
   } catch (e) { fail(e.message); }
 }
-$('#ccPrint').addEventListener('click', () => { try { $('#ccFrame').contentWindow.focus(); $('#ccFrame').contentWindow.print(); } catch (e) { $('#ccPdf').click(); } });
+/* v34.3 iPhone 的 LINE 內建瀏覽器不能直接下載或列印，改開手機的分享選單 */
+const ccIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+async function ccShare() {
+  if (!(ccFile && navigator.canShare && navigator.canShare({ files: [ccFile] }))) { alert('這支手機在 LINE 裡不能存 PDF。\n請改用電腦開啟這一件，再下載或列印。'); return; }
+  try { await navigator.share({ files: [ccFile] }); } catch (err) { if (err.name !== 'AbortError') alert('沒有成功打開，請再按一次。還是不行的話，請改用電腦下載。'); }
+}
+$('#ccPdf').addEventListener('click', e => { if (ccIOS) { e.preventDefault(); ccShare(); } });
+$('#ccPrint').addEventListener('click', () => { if (ccIOS) return ccShare(); try { $('#ccFrame').contentWindow.focus(); $('#ccFrame').contentWindow.print(); } catch (e) { $('#ccPdf').click(); } });
 $('#ccBack').addEventListener('click', () => openMine(bym(new Date())));
 
 /* ===================== v32 查帳 ===================== */
