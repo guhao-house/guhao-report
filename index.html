@@ -84,6 +84,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
 .okind{display:block;border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px;font-weight:700}
 .okind input{margin-top:6px;font-weight:400}/* v32 查帳 */
 .pick{display:grid;place-items:center;min-height:60px;margin:6px 0 0;border:2px dashed #c99a2e;border-radius:12px;background:#fff8e6;font-size:17px;font-weight:800;color:var(--gold);cursor:pointer}
+.pk3{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.pk3 button{flex:1 1 30%;min-height:52px;padding:6px 4px;border:2px dashed #c99a2e;border-radius:12px;background:#fff8e6;color:var(--gold);font:inherit;font-size:16px;font-weight:800;cursor:pointer}.pk3 .pkx{flex:1 1 100%;min-height:44px;border:1px solid var(--line);background:#fff;color:#8a2b1f}.pk3 [hidden]{display:none}
 .pickin{position:absolute;width:1px;height:1px;min-height:0;opacity:0;padding:0;margin:0}
 .ths{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.ths span{position:relative}.ths img{display:block;width:88px;height:110px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}.ths button{position:absolute;top:0;right:0;width:36px;height:36px;border:0;border-radius:0 10px 0 10px;background:#141414;color:#fff;font-size:20px}
 .ckst{border-radius:10px;padding:8px 10px;font-size:14px;margin-top:8px;background:var(--amber)}.ckst.g{background:#e3f4e8}.ckst.r{background:#fde2dd}.ckst b{display:block}
@@ -2165,6 +2166,32 @@ $('#txGo').addEventListener('click', async () => {
     b.style.display = 'none'; const box = $('#txDone'); box.style.display = '';
     box.innerHTML = `<div class="sec"><b>${esc(r.id)} 房屋稅變更已完成 ✓</b><p class="mut">已上傳 ${r.n} 個檔案。開發、行銷已收到通知，會把證明傳給房東。</p></div>`;
   } catch (err) { $('#txErr').textContent = err.message; b.disabled = false; b.textContent = '上傳並完成'; }
+});
+
+/* ---- v36.1 照片和 PDF 分開選：Android 一格同時收照片和 PDF 時不會出現相簿。
+   三顆按鈕共用原本那一格，選過的會累加，送出的程式不用改 ---- */
+$$('#aFiles,#txFiles,#oKinds input').forEach(inp => {
+  const lab = inp.closest('label'), box = document.createElement('div'), nv = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  box.className = 'pk3';
+  box.innerHTML = '<button type="button" data-p="cam">📷 拍照</button><button type="button" data-p="pic">🖼 相簿</button><button type="button" data-p="pdf">📄 PDF</button><button type="button" class="pkx" data-p="x" hidden></button>';
+  inp.classList.add('pickin'); inp.tabIndex = -1; lab.style.position = 'relative'; lab.appendChild(box);
+  let prev = [];
+  const draw = () => { const x = box.lastChild, n = inp.files.length; x.hidden = !n; x.textContent = `✕ 清除重選（已選 ${n} 個）`; };
+  Object.defineProperty(inp, 'value', { configurable: true, get() { return nv.get.call(this); }, set(v) { nv.set.call(this, v); draw(); } });
+  lab.addEventListener('click', e => {
+    if (e.target === inp) return;
+    e.preventDefault(); const b = e.target.closest('[data-p]'); if (!b) return;
+    const k = b.dataset.p;
+    if (k === 'x') { prev = []; inp.value = ''; inp.dispatchEvent(new Event('change', { bubbles: true })); return; }
+    prev = [...inp.files]; inp.accept = k === 'pdf' ? 'application/pdf' : 'image/*'; inp.multiple = k !== 'cam';
+    if (k === 'cam') inp.setAttribute('capture', 'environment'); else inp.removeAttribute('capture');
+    inp.click();
+  });
+  lab.addEventListener('change', e => {   // 比原本的 change 先跑，把前面選的加回來
+    if (e.target !== inp) return;
+    if (prev.length) { const d = new DataTransfer(), had = new Set(); [...prev, ...inp.files].forEach(f => { const id = [f.name, f.size, f.lastModified].join('|'); if (!had.has(id)) { had.add(id); d.items.add(f); } }); inp.multiple = true; inp.files = d.files; prev = []; }
+    draw();
+  }, true);
 });
 
 /* ---- 補單據 ---- */
