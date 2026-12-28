@@ -167,6 +167,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
       <label>行政區<select id="district"></select></label>
       <label>物件地址＊<input id="addr" placeholder="博愛二路 322 號 7 樓之 15"></label>
     </div>
+    <label>房型<span class="req-room">＊</span><select id="roomType"><option value="">請選擇</option><option>套房</option><option>雅房</option><option>1房</option><option>2房</option><option>3房</option><option>4房以上</option><option>透天／別墅</option><option>店面／辦公室</option><option>車位</option><option>其他</option></select></label>
     <div class="two">
       <label><span class="lbl-period">租期起</span><input id="start" type="date"></label>
       <label><span class="lbl-period-end">租期迄</span><input id="end" type="date"></label>
@@ -833,6 +834,7 @@ function refresh() {
   $$('.hide-mgmt').forEach(x => x.classList.toggle('hide', mg));
   $$('.req-fee').forEach(x => x.classList.toggle('hide', !must));
   $$('.req-T').forEach(x => x.classList.toggle('hide', !must));
+  $$('.req-room').forEach(x => x.classList.toggle('hide', t === '違約'));
   $$('.no-renew').forEach(x => x.classList.toggle('hide', t === '續約'));
   $$('.docs-new').forEach(x => { x.classList.toggle('hide', t === '續約'); if (t === '續約') x.querySelector('input').checked = false; });
   $$('.docs-renew').forEach(x => { x.classList.toggle('hide', t !== '續約'); if (t !== '續約') x.querySelector('input').checked = false; });
@@ -1123,7 +1125,7 @@ async function shrink(file) {
   return { type: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.8).split(',')[1] };
 }
 
-const IDS = ['dev','mkt','dealDate','signDate','handoverDate','objId','caseName','building','district','addr','start','end','mgmtMonths','rent','mgmtPct',
+const IDS = ['dev','mkt','dealDate','signDate','handoverDate','objId','caseName','building','district','addr','roomType','start','end','mgmtMonths','rent','mgmtPct',
   'feeL','acctL','dueL','feeT','acctT','dueT','mgmtFee','mgmtDay','mgmtTotal','dueM','acctM','introPct','introFee','discReason','discAmt',
   'nameL','telL','taxL','agentL','agentTelL','invAddrL','invMailL','invAmtL','contactL','contactTelL',
   'nameT','telT','taxT','agentT','agentTelT','invAddrT','invMailT','invAmtT','contactT','contactTelT','coopName','coopTel','coopFirm','note',
@@ -1157,6 +1159,7 @@ function check(d) {
   if (!d.dealDate) miss.push('成交日');
   if (!d.building) miss.push('委託大樓名稱');
   if (!d.addr) miss.push('物件地址');
+  if (t !== '違約' && !d.roomType && !d.partial && (!editId || offerMode)) miss.push('房型');   // 修改舊案件不擋
   if (t !== '違約' && !d.rent && !d.partial) miss.push('物件租金');
   if (!d.nameL && !d.partial) miss.push('出租方姓名');
   if (must && !d.nameT) miss.push('承租方姓名');
@@ -1249,6 +1252,7 @@ $('#form').addEventListener('submit', async e => {
     $('#dCard').innerHTML = `<div class="row"><span>成交編號</span><b>${esc(r.id)}</b></div>
       <div class="row"><span>類型</span><b>${esc(d.type)}</b></div>
       <div class="row"><span>物件</span><b>${esc(d.district + d.addr)}</b></div>
+      ${d.roomType ? `<div class="row"><span>房型</span><b>${esc(d.roomType)}</b></div>` : ''}
       <div class="row"><span>開發／行銷</span><b>${esc(d.dev || '—')}／${esc(d.mkt || '—')}</b></div>
       <div class="row"><span>出租方 (A)</span><b>${side('A', d.feeL, d.dueL)}</b></div>
       ${d.type === '代管' ? `<div class="row"><span>代管費</span><b>${d.mgmtMode === '一次收足' ? '一次收足 ' + money(d.mgmtTotal) + '（' + esc(d.dueM) + '）' : '每月 ' + money(d.mgmtFee)}</b></div>` : `<div class="row"><span>承租方 (B)</span><b>${side('B', d.feeT, d.dueT)}</b></div>`}
