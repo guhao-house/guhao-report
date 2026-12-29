@@ -71,6 +71,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
 .sticky{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:16px 0 calc(8px + env(safe-area-inset-bottom))}
 .gbar{position:relative;height:10px;background:#eee8dc;border-radius:99px;overflow:hidden;margin:4px 0 2px}.gbar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}.gbar .p{background:#f3dfa8}.gbar .a{background:var(--g)}
 .grow{margin:10px 0}.grow small{color:var(--mut)}.gst{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;margin-left:6px;border:1px solid}
+.hg{margin-top:12px}.hg .qt{display:flex;justify-content:space-between;gap:8px;font-weight:800}.hg .gbar{height:14px;margin:6px 0 4px}.hg small{color:var(--mut);font-size:14px}
 .qhead{display:flex;align-items:center;gap:10px;background:#141414;color:#fff;border-radius:12px;padding:10px 12px;margin:8px 0}.qhead .lv{font-size:30px;line-height:1}.qhead b{color:var(--g)}
 .quest{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff;position:relative}.quest.done{border-color:var(--g);background:#fffaf0}
 .quest .qt{display:flex;justify-content:space-between;align-items:center;font-weight:800}.quest .qr{font-size:13px;color:var(--mut);margin-top:2px}
@@ -119,6 +120,7 @@ body:not(.emb) .embo{display:none!important}
 
 <section class="v" id="vHome">
   <h2>首頁</h2>
+  <div class="sec" id="homeGoal" style="display:none;border:2px solid var(--g)"></div>
   <button type="button" class="btn" data-home="form">📝 回報成交／續約／代管／違約</button>
   <button type="button" class="btn alt" data-home="mine">📁 我的案件</button>
   <button type="button" class="btn alt" data-home="ck" id="homeCk">🔎 查帳</button>
@@ -952,11 +954,31 @@ function route(q) {
   openForm(p.get('type'), p.get('addr') || '', p.get('district') || '');
 }
 
+/* ---- v39 首頁最上面的業績任務：本月和全年總業績，按「看全部任務」再看件數。沒有設定目標的人（例如秘書）不顯示 ---- */
+let homeG = null, homeGOpen = false;
+function drawHomeGoals() {
+  const box = $('#homeGoal'), G = homeG && homeG.mine, ok = b => b && b.goal && b.goal.status === '已核准' ? b.goal.vals : {};
+  const m = G ? ok(G.month) : {}, y = G ? ok(G.year) : {};
+  if (!m.fee && !y.fee) { box.style.display = 'none'; return; }
+  const row = (t, k, blk, g) => { const a = blk.actual[k] || 0, p = Math.max(a, blk.proj && blk.proj[k] || 0), w = x => Math.min(100, x / g * 100);
+    return `<div class="hg"><div class="qt"><span>${t}</span><span>${Math.round(a / g * 100)}%</span></div><div class="gbar"><i class="p" style="width:${w(p)}%"></i><i class="a" style="width:${w(a)}%"></i></div><small>${gFmt(k, a)} ／ ${gFmt(k, g)}，${a >= g ? '🏆 達成了！' : '還差 ' + gFmt(k, g - a)}</small></div>`; };
+  const more = ['mgmt', 'deal', 'dev', 'mkt', 'mg'].filter(k => y[k]);
+  box.innerHTML = `<b style="font-size:19px">🎮 我的業績任務</b>` + (m.fee ? row(`${+homeG.month.slice(5)} 月總業績`, 'fee', G.month, m.fee) : '') + (y.fee ? row(`${homeG.year} 全年總業績`, 'fee', G.year, y.fee) : '') +
+    (homeGOpen ? more.map(k => row(`全年${GL[k]}`, k, G.year, y[k])).join('') + '<small class="mut" style="display:block;margin-top:10px">金色＝已入帳、淺色＝預計（含應收）。</small>' : '') +
+    (more.length ? `<button type="button" class="btn alt" id="homeGMore" style="margin:12px 0 0">${homeGOpen ? '收起' : '看全部任務'}</button>` : '');
+  box.style.display = '';
+}
+function homeGoals() {
+  drawHomeGoals(); if (!me) return;
+  api('goals', { month: bym(new Date()) }).then(r => { homeG = r; drawHomeGoals(); }).catch(() => {});   // 讀不到就不顯示，不影響其他按鈕
+}
+$('#homeGoal').addEventListener('click', e => { if (e.target.closest('#homeGMore')) { homeGOpen = !homeGOpen; drawHomeGoals(); } });
+
 /* ---- 首頁：按左上角 LOGO 回來 ---- */
 function openHome() {
   $('#homeDash').style.display = me && ['管理者', '秘書', '業務助理'].includes(me.role) ? '' : 'none';
   $('#homeReg').style.display = me && ['管理者', '秘書'].includes(me.role) ? '' : 'none';
-  show('vHome');
+  show('vHome'); homeGoals();
   const v = $('#homeInv'); v.textContent = '🧾 發票';
   if (me) api('invList').then(r => { const n = r.can ? r.todo.length : r.ready.length; if (n) v.textContent = r.can ? `🧾 發票（待上傳 ${n}）` : `🧾 發票（${n} 張可以傳給客戶）`; }).catch(() => {});
   const k = $('#homeCk'); k.textContent = '🔎 查帳';   // 秘書、管理者：顯示還有幾筆待查
