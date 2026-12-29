@@ -144,9 +144,12 @@ body:not(.emb) .embo{display:none!important}
     <div class="note red only-mgmt hide">※ 代管物件只能交件至左營店</div>
     <div class="lb">客戶類型<div class="seg" data-name="clientType"><button type="button" data-v="自然人" class="on">自然人</button><button type="button" data-v="法人">法人</button></div></div>
     <div class="two">
-      <label>開發專員<select id="dev"></select></label>
-      <label>行銷專員<select id="mkt"></select></label>
+      <label><span class="devLb">開發專員</span><select id="dev"></select></label>
+      <label><span class="mktLb">行銷專員</span><select id="mkt"></select></label>
     </div>
+    <div class="two"><label>副開發<select id="sub"></select></label><label>副行銷<select id="sub2"></select></label></div>
+    <div class="mut" style="font-size:13px;margin:-4px 0 12px">兩位一起開發，或兩位一起行銷才選</div><label class="subp hide">開發業績怎麼分<select id="subPct"><option value="50">主 50%、副 50%（平分）</option><option value="60">主 60%、副 40%（特別約定）</option><option value="70">主 70%、副 30%（特別約定）</option><option value="80">主 80%、副 20%（特別約定）</option></select><small class="subn"></small></label><label class="subp hide">行銷業績怎麼分<select id="sub2Pct"><option value="50">主 50%、副 50%（平分）</option><option value="60">主 60%、副 40%（特別約定）</option><option value="70">主 70%、副 30%（特別約定）</option><option value="80">主 80%、副 20%（特別約定）</option></select><small class="subn"></small></label>
+    <div class="note" id="subMsg" style="display:none"></div>
     <div class="chips only-split hide" style="margin-top:10px"><label style="border-color:var(--g)"><input type="checkbox" id="partial">我先填我知道的，其餘請另一位補填</label></div>
     <div class="note only-split hide" id="partialNote" style="display:none">勾選後，出租方／承租方資料、服務費、租金可以先空著；送出後系統會通知另一位專員到「我的案件」補填。</div>
   </div>
@@ -439,7 +442,8 @@ body:not(.emb) .embo{display:none!important}
   <div class="note">只收到斡旋金、房東還沒同意時用這個。房東同意後，到「我的案件」按「✅ 斡旋成立」補成交資料；沒成就按「↩︎ 退斡旋」。</div>
   <div class="note" id="ofBar" style="display:none"></div>
   <div class="sec">
-    <div class="two"><label>開發專員<select id="ofDev"></select></label><label>行銷專員<select id="ofMkt"></select></label></div>
+    <div class="two"><label><span class="ofDevLb">開發專員</span><select id="ofDev"></select></label><label><span class="ofMktLb">行銷專員</span><select id="ofMkt"></select></label></div><div class="two"><label>副開發<select id="ofSub"></select></label><label>副行銷<select id="ofSub2"></select></label></div>
+    <div class="mut" style="font-size:13px;margin:-4px 0 12px">兩位一起開發，或兩位一起行銷才選</div><label class="subp hide">開發業績怎麼分<select id="ofSubPct"><option value="50">主 50%、副 50%（平分）</option><option value="60">主 60%、副 40%（特別約定）</option><option value="70">主 70%、副 30%（特別約定）</option><option value="80">主 80%、副 20%（特別約定）</option></select><small class="subn"></small></label><label class="subp hide">行銷業績怎麼分<select id="ofSub2Pct"><option value="50">主 50%、副 50%（平分）</option><option value="60">主 60%、副 40%（特別約定）</option><option value="70">主 70%、副 30%（特別約定）</option><option value="80">主 80%、副 20%（特別約定）</option></select><small class="subn"></small></label>
     <label>🔎 從物件總表帶入（選填）<small>打大樓名稱、案名或地址的幾個字，點選就會填好</small><input id="ofQ" placeholder="例：民生臻愛、中山一路14-6" autocomplete="off"></label><div class="prop-list" id="ofList" style="display:none"></div>
     <input id="ofCase" type="hidden"><label>委託大樓名稱（建案名稱）＊<input id="ofBld" placeholder="例：水丰尚；透天、公寓寫「透天」「公寓」"></label>
     <div class="two"><label>行政區＊<select id="ofDist"></select></label><label>物件地址＊<input id="ofAddr" placeholder="博愛二路 322 號 7 樓之 15"></label></div>
@@ -857,6 +861,7 @@ function refresh() {
   $$('.docs-new').forEach(x => { x.classList.toggle('hide', t === '續約'); if (t === '續約') x.querySelector('input').checked = false; });
   $$('.docs-renew').forEach(x => { x.classList.toggle('hide', t !== '續約'); if (t !== '續約') x.querySelector('input').checked = false; });
   $$('.only-cash').forEach(x => x.classList.toggle('hide', ![segVal('payL'), segVal('payT'), mg ? segVal('payM') : ''].some(v => /現金/.test(v))));
+  SUBS.slice(0, 2).forEach(a => subShow(...a)); subCalc();
   const dv = $('#dev').value, mk = $('#mkt').value, split = must && dv && mk && dv !== mk;
   $$('.only-split').forEach(x => x.classList.toggle('hide', !split));
   if (!split) $('#partial').checked = false;
@@ -928,7 +933,7 @@ function setMe(r) {
   if (r.cuts) CUTS = r.cuts;
   { const m = bym(new Date()); $('#cutTip').textContent = `${+m.slice(5)} 月業績 ${cutDay(m)} 號截止`; }
   const opts = '<option value="">（無）</option>' + (r.staff || []).map(n => `<option>${esc(n)}</option>`).join('');
-  $('#dev').innerHTML = opts; $('#mkt').innerHTML = opts;
+  ['#dev', '#mkt', '#sub', '#sub2'].forEach(k => $(k).innerHTML = opts);
 }
 
 function route(q) {
@@ -992,6 +997,7 @@ $('#bGo').addEventListener('click', async () => {
 });
 
 /* ---- 表單 ---- */
+const SUBS = [['#dev', '#sub', '#subPct', '.devLb'], ['#mkt', '#sub2', '#sub2Pct', '.mktLb'], ['#ofDev', '#ofSub', '#ofSubPct', '.ofDevLb'], ['#ofMkt', '#ofSub2', '#ofSub2Pct', '.ofMktLb']];   // 主、副、比例、標題
 let editId = '';
 let offerMode = false;
 function setEditMode(id) {
@@ -1040,7 +1046,9 @@ function saveDraft() {
 }
 const queueDraft = () => { clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 400); };
 $('#form').addEventListener('input', queueDraft);
-['#dev', '#mkt', '#partial'].forEach(k => $(k).addEventListener('change', refresh));
+['#dev', '#mkt', '#sub', '#subPct', '#sub2', '#sub2Pct', '#partial'].forEach(k => $(k).addEventListener('change', refresh));
+SUBS.forEach(a => { $(a[1]).addEventListener('change', () => { $(a[2]).value = '50'; subShow(...a); }); $(a[0]).addEventListener('change', () => subShow(...a)); });
+$('#form').addEventListener('input', () => subCalc());
 $('#form').addEventListener('change', queueDraft);
 $('#form').addEventListener('click', e => { if (e.target.closest('.seg button')) setTimeout(queueDraft, 0); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveDraft(); });
@@ -1146,7 +1154,7 @@ async function shrink(file) {
   return { type: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.8).split(',')[1] };
 }
 
-const IDS = ['dev','mkt','dealDate','signDate','handoverDate','objId','caseName','building','district','addr','roomType','start','end','mgmtMonths','rent','mgmtPct',
+const IDS = ['dev','sub','subPct','sub2','sub2Pct','mkt','dealDate','signDate','handoverDate','objId','caseName','building','district','addr','roomType','start','end','mgmtMonths','rent','mgmtPct',
   'feeL','acctL','dueL','feeT','acctT','dueT','mgmtFee','mgmtDay','mgmtTotal','dueM','acctM','introPct','introFee','discReason','discAmt',
   'nameL','telL','taxL','agentL','agentTelL','invAddrL','invMailL','invAmtL','contactL','contactTelL',
   'nameT','telT','taxT','agentT','agentTelT','invAddrT','invMailT','invAmtT','contactT','contactTelT','coopName','coopTel','coopFirm','note',
@@ -1167,6 +1175,7 @@ function collect() {
   ['L', 'T'].forEach(k => { if (d['inv' + k] === '紙本') d['invAddr' + k] = ''; });
   if (!d.invAmtL && d.feeL) d.invAmtL = d.feeL;
   if (!d.invAmtT && d.feeT) d.invAmtT = d.feeT;
+  if (!d.sub) d.subPct = ''; if (!d.sub2) d.sub2Pct = '';
   payPack(d); Object.keys(d).forEach(k => { if (/^(mix[BNC]|oth)[LTM]$/.test(k)) delete d[k]; });
   if (d.introBy === '無') { d.introPct = ''; d.introFee = ''; }
   if (d.coop !== '有') { d.coopName = d.coopTel = d.coopFirm = ''; }
@@ -1174,9 +1183,30 @@ function collect() {
   return d;
 }
 
+/* ---- 副開發：副行銷：開發兩位只分開發那一份，行銷兩位只分行銷那一份 ---- */
+const subBad = d => [['開發', d.dev, d.sub], ['行銷', d.mkt, d.sub2]].map(([w, a, b]) => !b ? '' : !a ? `選了副${w}，請先選主${w}` : a === b ? `主${w}和副${w}不能是同一位` : '').filter(Boolean).join('；');
+const subMine = d => [d.dev, d.sub, d.mkt, d.sub2].includes(me.name);
+function subShow(a, b, p, lb) {
+  const on = !!$(b).value, boss = me && me.role === '管理者', P = $(p); if (!P.value || !on) P.value = '50';
+  const w = /mkt/i.test(a) ? '行銷' : '開發'; $(lb).textContent = on ? '主' + w : w + '專員'; P.closest('label').classList.toggle('hide', !on);
+  P.disabled = !boss; P.nextElementSibling.textContent = boss ? '' : '一般都是平分；有特別約定的，請主管設定';
+}
+// 回傳 [[姓名, 比例, 身分]]，同一人兼兩種身分就加在一起
+function subSplit(d) {
+  const o = {}, put = (n, v, w) => { if (!n) return; (o[n] = o[n] || [n, 0, []])[1] += v; o[n][2].push(w); };
+  const side = (a, b, p, all, w) => { if (!a) return; const k = b ? all * (100 - (+p || 50)) / 100 : 0; put(a, all - k, b ? '主' + w : w); put(b, k, '副' + w); };
+  side(d.dev, d.sub, d.subPct, d.mkt ? 50 : 100, '開發'); side(d.mkt, d.sub2, d.sub2Pct, d.dev ? 50 : 100, '行銷'); return Object.values(o);
+}
+function subCalc() {
+  const m = $('#subMsg'), d = {}; ['dev', 'sub', 'subPct', 'sub2', 'sub2Pct', 'mkt'].forEach(k => d[k] = $('#' + k).value);
+  const bad = subBad(d), on = d.sub || d.sub2; m.style.display = on ? '' : 'none'; if (!on) return;
+  m.style.color = bad ? '#b3261e' : ''; if (bad) { m.textContent = '⚠️ ' + bad; return; }
+  const t = segVal('type'), mg = t === '代管', fee = mg ? (segVal('mgmtMode') === '一次收足' ? num('mgmtTotal') : num('mgmtFee')) : num('feeL') + num('feeT');
+  m.innerHTML = `<b>業績怎麼算</b>${subSplit(d).map(x => `<br>${esc(x[0])}（${x[2].join('＋')}）${+x[1].toFixed(1)}%${fee ? '，' + money(Math.round(fee * x[1] / 100)) : ''}`).join('')}<br><small>${fee ? (mg ? '以代管費 ' : '以服務費 ') + money(fee) + ' 試算' + (t === '續約' ? '，續約再依租期按月分攤' : '') + '，實際以秘書結帳為準' : '填好' + (mg ? '代管費' : '服務費') + '就會算出金額'}</small>`;
+}
 function check(d) {
   const t = d.type, must = (t === '成交' || t === '續約') && !d.partial, miss = [];
-  if (!d.dev && !d.mkt) miss.push('開發或行銷專員');
+  if (!d.dev && !d.mkt && !d.sub && !d.sub2) miss.push('開發或行銷專員');
   if (!d.dealDate) miss.push('成交日');
   if (!d.building) miss.push('委託大樓名稱');
   if (!d.addr) miss.push('物件地址');
@@ -1238,7 +1268,8 @@ $('#form').addEventListener('submit', async e => {
   e.preventDefault();
   const d = collect(), miss = check(d); if (SRC) d.src = SRC;
   if (miss.length) { $('#fErr').textContent = '請填寫：' + miss.join('、'); return; }
-  if (me && me.role === '業務' && d.dev !== me.name && d.mkt !== me.name) { $('#fErr').textContent = '開發或行銷專員其中一位必須是你自己'; return; }
+  if (subBad(d)) { $('#fErr').textContent = subBad(d); return; }
+  if (me && me.role === '業務' && !subMine(d)) { $('#fErr').textContent = '開發或行銷，其中一位必須是你自己'; return; }
   const dt = dateCheck(d);
   if (dt.bad.length) { $('#fErr').textContent = '日期有錯：' + dt.bad.join('；'); return; }
   if (dt.warn.length && !confirm(`⚠️ 請再看一次日期：\n${dt.warn.join('\n')}\n\n確定沒有填錯，要送出嗎？`)) return;
@@ -1274,7 +1305,7 @@ $('#form').addEventListener('submit', async e => {
       <div class="row"><span>類型</span><b>${esc(d.type)}</b></div>
       <div class="row"><span>物件</span><b>${esc(d.district + d.addr)}</b></div>
       ${d.roomType ? `<div class="row"><span>房型</span><b>${esc(d.roomType)}</b></div>` : ''}
-      <div class="row"><span>開發／行銷</span><b>${esc(d.dev || '—')}／${esc(d.mkt || '—')}</b></div>
+      ${d.sub || d.sub2 ? [['開發', d.dev, d.sub], ['行銷', d.mkt, d.sub2]].map(([w, a, b]) => `<div class="row"><span>${b ? '主' + w + '／副' + w : w}</span><b>${esc(a || '—')}${b ? '／' + esc(b) : ''}</b></div>`).join('') : `<div class="row"><span>開發／行銷</span><b>${esc(d.dev || '—')}／${esc(d.mkt || '—')}</b></div>`}
       <div class="row"><span>出租方 (A)</span><b>${side('A', d.feeL, d.dueL)}</b></div>
       ${d.type === '代管' ? `<div class="row"><span>代管費</span><b>${d.mgmtMode === '一次收足' ? '一次收足 ' + money(d.mgmtTotal) + '（' + esc(d.dueM) + '）' : '每月 ' + money(d.mgmtFee)}</b></div>` : `<div class="row"><span>承租方 (B)</span><b>${side('B', d.feeT, d.dueT)}</b></div>`}
       ${d.signDate ? '<p class="mut">記得在簽約後 28 天內把實價登錄資料交給秘書。</p>' : ''}
@@ -2029,13 +2060,13 @@ $('#ofCk').addEventListener('change', e => { if (e.target.id === 'oNo5') { of5.n
 function openOffer() {
   SRC = ''; $('#ofBar').style.display = 'none';
   const opts = '<option value="">（無）</option>' + ((me && me.staff) || []).map(n => `<option>${esc(n)}</option>`).join('');
-  $('#ofDev').innerHTML = opts; $('#ofMkt').innerHTML = opts;
+  ['#ofDev', '#ofMkt', '#ofSub', '#ofSub2'].forEach(k => $(k).innerHTML = opts); $('#ofSubPct').value = $('#ofSub2Pct').value = '50';
   if (me && (me.staff || []).includes(me.name)) $('#ofDev').value = me.name;
   ['#ofCase', '#ofBld', '#ofAddr', '#ofRent', '#ofAmt', '#ofNote', '#ofPhoto'].forEach(k => $(k).value = ''); $('#ofMin').textContent = '';
   of5 = { acc: '23188', five: '', nofive: false, payer: '' }; $('#ofCk').innerHTML = ''; $('#ofAi').innerHTML = ''; $('#ofQ').value = ''; $('#ofList').style.display = 'none'; $('#ofPhLab').textContent = '斡旋金收據照片';
   $('#ofDate').value = ymd(new Date()); $$('#ofPay button').forEach(x => x.classList.remove('on')); $('#ofCash').style.display = 'none';
   $('#ofErr').textContent = ''; $('#ofGo').style.display = ''; $('#ofGo').disabled = false; $('#ofDone').style.display = 'none';
-  show('vOffer');
+  SUBS.slice(2).forEach(a => subShow(...a)); show('vOffer');
 }
 /* v35.2 從固豪助手的斡旋單帶入：物件、出價、斡旋金、日期、收取方式。只幫忙填表，送件和查帳照原本的規則 */
 async function openWo(id) {
@@ -2052,7 +2083,7 @@ async function openWo(id) {
   if (c.no) return fail(`這份斡旋單已經登記過了：${c.no}。\n要看或修改，請到「我的案件」，不要再送一次。`);
   openOffer(); SRC = id;
   const v = c.v, miss = [], pick = (k, x, t) => { $(k).value = x || ''; if (x && $(k).value !== x) { $(k).value = ''; miss.push(t); } };
-  pick('#ofDev', v.dev, '開發專員 ' + v.dev); pick('#ofMkt', v.mkt, '行銷專員 ' + v.mkt);
+  pick('#ofDev', v.dev, '開發專員 ' + v.dev); pick('#ofMkt', v.mkt, '行銷專員 ' + v.mkt); pick('#ofSub', v.sub, '副開發 ' + v.sub); pick('#ofSub2', v.sub2, '副行銷 ' + v.sub2); $('#ofSubPct').value = v.subPct || '50'; $('#ofSub2Pct').value = v.sub2Pct || '50'; SUBS.slice(2).forEach(a => subShow(...a));
   if (DISTRICTS.includes(v.district)) $('#ofDist').value = v.district; else miss.push('行政區');
   [['#ofBld', 'building'], ['#ofAddr', 'addr'], ['#ofRent', 'rent'], ['#ofAmt', 'amt'], ['#ofDate', 'date'], ['#ofNote', 'note']].forEach(([k, x]) => { if (v[x]) $(k).value = v[x]; });
   $$('#ofPay button').forEach(x => x.classList.toggle('on', x.dataset.v === v.pay)); $('#ofCash').style.display = v.pay === '現金' ? '' : 'none'; ofCkDraw(); ofHint();
@@ -2071,14 +2102,15 @@ function ofHint() {
 }
 $('#ofRent').addEventListener('input', ofHint); $('#ofAmt').addEventListener('input', ofHint);
 $('#ofGo').addEventListener('click', async () => {
-  const d = { dev: $('#ofDev').value, mkt: $('#ofMkt').value, caseName: $('#ofCase').value.trim(), building: $('#ofBld').value.trim(), district: $('#ofDist').value,
+  const d = { dev: $('#ofDev').value, sub: $('#ofSub').value, subPct: $('#ofSub').value ? $('#ofSubPct').value : '', sub2: $('#ofSub2').value, sub2Pct: $('#ofSub2').value ? $('#ofSub2Pct').value : '', mkt: $('#ofMkt').value, caseName: $('#ofCase').value.trim(), building: $('#ofBld').value.trim(), district: $('#ofDist').value,
     addr: $('#ofAddr').value.trim(), rent: $('#ofRent').value, amt: $('#ofAmt').value, date: $('#ofDate').value, pay: ($('#ofPay .on') || {}).dataset?.v || '', note: $('#ofNote').value.trim() }; if (SRC) d.src = SRC;
   const miss = [];
   if (!d.building) miss.push('委託大樓名稱'); if (!d.addr) miss.push('物件地址'); if (!(Number(String(d.amt).replace(/[^\d.]/g, '')) > 0)) miss.push('斡旋金額'); if (!d.date) miss.push('收斡旋日期'); if (!d.pay) miss.push('收取方式');
   if (!d.dev && !d.mkt) miss.push('開發或行銷專員');
   if (!(num_(d.rent) > 0)) miss.unshift('月租金');
   if (miss.length) { $('#ofErr').textContent = '請填寫：' + miss.join('、'); return; }
-  if (me && me.role === '業務' && d.dev !== me.name && d.mkt !== me.name) { $('#ofErr').textContent = '開發或行銷專員其中一位必須是你自己'; return; }
+  if (subBad(d)) { $('#ofErr').textContent = subBad(d); return; }
+  if (me && me.role === '業務' && !subMine(d)) { $('#ofErr').textContent = '開發或行銷，其中一位必須是你自己'; return; }
   if (d.pay === '匯款') {
     const bad = !$('#ofPhoto').files[0] ? '請放匯款截圖' : ckBad({ way: '匯款', ...of5 }) || (d.date > ymd(new Date()) ? '日期不能晚於今天' : '');
     if (bad) { $('#ofErr').textContent = bad; return; }
