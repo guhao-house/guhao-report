@@ -99,6 +99,7 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
 /* v36 放在固豪助手裡：標題列由助手畫 */
 body:not(.emb) .embo{display:none!important}
 .emb [data-reload],.emb>header,.emb .goUtil,.emb #goOffer,.emb #ofBack,.emb #oBack,.emb #dAgain,.emb [data-close],.emb .vals{display:none!important}.emb .spin{margin-top:40px}
+.dr{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);min-height:52px;font-size:15px}.dr:first-of-type{border-top:0}.dr i{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:900;color:#fff}.dr.has i{background:#2e7d32;border-color:#2e7d32}.dr.lack i{border-color:var(--red)}.dr b{flex:1}.dr small{display:block;font-weight:400;font-size:13px;color:var(--mut)}.dr span{flex:none;font-size:14px;font-weight:700}.dr.has span{color:#1b5e20}.dr.lack span{color:var(--red)}.dr.na span{color:var(--mut)}.dr button{flex:none;font:inherit;font-size:14px;font-weight:700;min-height:44px;padding:0 14px;border:1px solid var(--gold);border-radius:99px;background:#fff;color:var(--gold)}
 </style>
 </head>
 <body>
@@ -274,10 +275,7 @@ body:not(.emb) .embo{display:none!important}
 
   <div class="sec">
     <h3><i>✓</i>現況建檔</h3>
-    <p class="mut" style="font-size:13px;margin:0 0 4px">勾選已備齊的資料。之後在「補單據」上傳到各資料夾的，列印成交紀錄單時也會自動打勾。</p>
-    <div class="chips" data-name="docs">
-      <label class="docs-new"><input type="checkbox" value="1.合約">1.合約</label><label class="docs-new"><input type="checkbox" value="2.現況照片">2.現況照片</label><label class="docs-new"><input type="checkbox" value="3.證件">3.證件</label><label class="docs-new"><input type="checkbox" value="4.水電瓦斯">4.水電瓦斯</label><label class="docs-new"><input type="checkbox" value="5.退租資料">5.退租資料</label><label class="docs-new"><input type="checkbox" value="6.收款資料">6.收款資料</label><label class="docs-renew hide"><input type="checkbox" value="1.原合約">1.原合約</label><label class="docs-renew hide"><input type="checkbox" value="2.續約合約">2.續約合約</label><label class="docs-renew hide"><input type="checkbox" value="3.退租資料">3.退租資料</label><label class="docs-renew hide"><input type="checkbox" value="4.收款資料">4.收款資料</label>
-    </div>
+    <div id="docBox"></div>
     <label style="margin-top:12px">收款證明照片（匯款單，或現金點鈔機＋雙方簽名信封）<input id="photo" type="file" accept="image/*"></label>
     <div class="note red only-cash hide">💵 <b>現金</b>：業務與秘書兩人一起點鈔，信封寫明物件、地址、金額、收款人、日期，<b>業務、秘書都在信封上簽名</b>，兩方確認後才能放入保險箱；拍照要拍到「點鈔機金額＋雙方簽名的信封」。</div>
     <label>備註<textarea id="note" rows="2"></textarea></label>
@@ -858,8 +856,7 @@ function refresh() {
   $$('.req-T').forEach(x => x.classList.toggle('hide', !must));
   $$('.req-room').forEach(x => x.classList.toggle('hide', t === '違約'));
   $$('.no-renew').forEach(x => x.classList.toggle('hide', t === '續約'));
-  $$('.docs-new').forEach(x => { x.classList.toggle('hide', t === '續約'); if (t === '續約') x.querySelector('input').checked = false; });
-  $$('.docs-renew').forEach(x => { x.classList.toggle('hide', t !== '續約'); if (t !== '續約') x.querySelector('input').checked = false; });
+  docDraw();
   $$('.only-cash').forEach(x => x.classList.toggle('hide', ![segVal('payL'), segVal('payT'), mg ? segVal('payM') : ''].some(v => /現金/.test(v))));
   SUBS.slice(0, 2).forEach(a => subShow(...a)); subCalc();
   const dv = $('#dev').value, mk = $('#mkt').value, split = must && dv && mk && dv !== mk;
@@ -894,7 +891,7 @@ function relogin() {
   try { liff.logout(); } catch (e) {}
   liff.login({ redirectUri: location.href });
 }
-const READS = ['invList', 'invImg', 'regList', 'mineCheck', 'ckOcr', 'ckList', 'ckImg', 'me', 'mine', 'goals', 'get', 'cc', 'propSearch', 'invLookup', 'outSearch', 'outSubs', 'photoInfo'];
+const READS = ['invList', 'invImg', 'regList', 'mineCheck', 'ckOcr', 'ckList', 'ckImg', 'me', 'mine', 'goals', 'get', 'cc', 'propSearch', 'invLookup', 'outSearch', 'outSubs', 'photoInfo', 'docInfo'];
 async function api(action, extra = {}) {
   if (READS.includes(action)) return apiCall(action, extra);
   writing++;
@@ -999,6 +996,31 @@ $('#bGo').addEventListener('click', async () => {
 /* ---- 表單 ---- */
 const SUBS = [['#dev', '#sub', '#subPct', '.devLb'], ['#mkt', '#sub2', '#sub2Pct', '.mktLb'], ['#ofDev', '#ofSub', '#ofSubPct', '.ofDevLb'], ['#ofMkt', '#ofSub2', '#ofSub2Pct', '.ofMktLb']];   // 主、副、比例、標題
 let editId = '';
+/* ---- 現況建檔：不能手動勾，資料夾裡有檔案才算 ---- */
+let docInfo = null, docNo = 0;   // 後台算好的 { files: { 資料夾: 檔案數 }, out: 已經退租, bad: 讀不到雲端 }
+const DOCS = {
+  成交: [['1.合約', '合約書'], ['2.現況照片', '現況照片'], ['3.證件', '雙方證件'], ['4.水電瓦斯', '水電瓦斯收據'], ['5.退租資料', '退租資料'], ['6.收款資料', '']],
+  續約: [['1.原合約', '', '系統自動複製'], ['2.續約合約', '合約書'], ['現況照片', null], ['3.退租資料', '退租資料'], ['4.收款資料', '']],
+  代管: [['1.租賃合約', '合約書'], ['2.代管合約', '代管契約'], ['收款資料', '']] };
+async function docLoad() {   // 在背景讀，表單先打開不用等
+  const id = editId, k = ++docNo; docInfo = null; docDraw(); if (!id) return;
+  let r; try { r = await api('docInfo', { id }); } catch (e) { r = { bad: true }; }
+  if (k === docNo && id === editId) { docInfo = r; docDraw(); }
+}
+function docDraw() {
+  const t = segVal('type'), L = DOCS[t] || DOCS.成交, box = $('#docBox'), p = x => `<p class="mut" style="font-size:13px;margin:0 0 4px">${x}</p>`;
+  if (!editId) { box.innerHTML = p('這裡不用勾。送出後，到「我的案件」按「＋補單據」上傳，資料夾裡有檔案，系統就會自動打勾。'); return; }
+  if (!docInfo) { box.innerHTML = p('正在讀取雲端資料夾…'); return; }
+  if (docInfo.bad) { box.innerHTML = p('暫時讀不到雲端資料夾，請稍後再打開這一件。'); return; }
+  const f = docInfo.files || {};
+  box.innerHTML = p('這裡不用勾，系統看到資料夾裡有檔案就會自動打勾，成交紀錄單也照這裡印。') + L.map(([n, kind, tip]) => {
+    const c = Number(f[n] || 0);
+    if (kind === null) return `<div class="dr na"><i></i><b>${n}</b><span>續約免附</span></div>`;
+    if (/退租/.test(n) && !c && !docInfo.out) return '';
+    if (c) return `<div class="dr has"><i>✓</i><b>${n}</b><span>已上傳 ${c >= 100 ? '100 個以上' : c + ' 個'}</span></div>`;
+    return `<div class="dr lack"><i></i><b>${n}${tip ? `<small>${tip}</small>` : ''}</b><span>未上傳</span>${tip ? '' : `<button type="button" data-up="${n}" data-kind="${kind}">去上傳</button>`}</div>`;
+  }).join('');
+}
 let offerMode = false;
 function setEditMode(id) {
   editId = id || ''; offerMode = false;
@@ -1020,7 +1042,7 @@ async function openEdit(id) {
     const OLDD = { '合約書電子檔': '1.合約', '現況照片': '2.現況照片', '雙方證件': '3.證件', '水電瓦斯單電子檔': '4.水電瓦斯' };
     ['rentIncl', 'docs'].forEach(k => { const v = String(d[k] || '').split(',').map(x => k === 'docs' ? (OLDD[x] || x) : x); $$(`.chips[data-name="${k}"] input`).forEach(i => i.checked = v.includes(i.value)); });
     mgmtTouched = true; totalTouched = true;
-    setEditMode(r.id); refresh();
+    setEditMode(r.id); refresh(); docLoad();
     offerMode = !!r.offer;
     if (r.offer) {
       if (!$('#dealDate').value) $('#dealDate').value = ymd(new Date());
@@ -1040,7 +1062,7 @@ function saveDraft() {
   const v = {}; IDS.forEach(id => v[id] = $('#' + id).value);
   Object.assign(v, tJoin());
   const sg = {}; SEGS.forEach(n => sg[n] = segVal(n));
-  const ck = { rentIncl: chips('rentIncl'), docs: chips('docs') };
+  const ck = { rentIncl: chips('rentIncl') };
   if (!['addr', 'caseName', 'building', 'rent', 'nameL', 'nameT', 'feeL', 'feeT', 'note'].some(k => String(v[k] || '').trim())) return;
   try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), editId, v, sg, ck })); } catch (e) {}
 }
@@ -1166,7 +1188,7 @@ function collect() {
   IDS.forEach(id => d[id] = $('#' + id).value.trim());
   Object.assign(d, tJoin());
   SEGS.forEach(n => d[n] = segVal(n));
-  d.rentIncl = chips('rentIncl'); d.docs = chips('docs');
+  d.rentIncl = chips('rentIncl');
   d.signDate = d.type === '違約' ? '' : d.dealDate;   // 成交日就是簽約日（違約沒有簽約）
   if (d.type === '續約') d.handoverDate = '';
   d.objId = String(d.objId || '').trim();
@@ -2264,17 +2286,27 @@ $('#mList').addEventListener('click', e => {
   const pa = e.target.closest('[data-pldo]'); if (pa) { plDo(pa); return; }
   const pl = e.target.closest('[data-placed]'); if (pl) { placed(pl); return; }
   const b = e.target.closest('[data-att]'); if (!b) return;
-  aId = b.dataset.att; aMonth = ($('#mTabs .on') || {}).dataset?.m || ym(new Date());
-  $('#aCase').textContent = aId; $('#aAddr').textContent = b.dataset.addr;
+  aMonth = ($('#mTabs .on') || {}).dataset?.m || ym(new Date()); aForm = false;
+  openAtt(b.dataset.att, b.dataset.addr, b.dataset.type, '');
+});
+let aForm = false, aDirty = false;   // 從「修改案件」按去上傳：回來時表單填到一半的資料都還在
+$('#docBox').addEventListener('click', e => {
+  const b = e.target.closest('[data-up]'); if (!b) return;
+  aForm = true; aDirty = dirty; openAtt(editId, $('#district').value + $('#addr').value, segVal('type'), b.dataset.kind);
+});
+function openAtt(id, addr, type, kind) {
+  aId = id; $('#aCase').textContent = aId; $('#aAddr').textContent = addr;
   // 續約案件的資料夾：1.原合約（系統自動複製）、2.續約合約、3.退租資料、4.收款資料
-  const renew = b.dataset.type === '續約', mg = b.dataset.type === '代管';
+  const renew = type === '續約', mg = type === '代管';
   const LBL = mg ? { '合約書': '1.租賃合約', '代管契約': '2.代管合約', '出租方收款證明': '收款｜出租方', '承租方收款證明': '收款｜承租方', '代管費收款證明': '收款｜代管費' } : renew ? { '合約書': '2.續約合約', '退租資料': '3.退租資料', '出租方收款證明': '4.收款｜出租方', '承租方收款證明': '4.收款｜承租方', '代管費收款證明': '4.收款｜代管費' }
     : { '合約書': '1.合約書', '現況照片': '2.現況照片', '雙方證件': '3.證件', '水電瓦斯收據': '4.水電瓦斯', '退租資料': '5.退租資料', '出租方收款證明': '6.收款｜出租方', '承租方收款證明': '6.收款｜承租方', '代管費收款證明': '6.收款｜代管費' };
   $$('#aKind button').forEach(x => { x.classList.remove('on'); if (LBL[x.dataset.v]) x.textContent = LBL[x.dataset.v]; x.style.display = (renew || mg) && ['現況照片', '雙方證件', '水電瓦斯收據'].includes(x.dataset.v) ? 'none' : ''; if (!mg && x.dataset.v === '代管契約') x.textContent = '📄 代管契約'; });
   $('#aFiles').value = ''; $('#aNote').value = ''; $('#aErr').textContent = ''; $('#aCount').textContent = '';
   $('#aProg').style.display = 'none'; $('#aDone').style.display = 'none'; $('#aGo').style.display = ''; $('#aGo').disabled = false; $('#aGo').textContent = '上傳給秘書';
+  $$('#aKind button').forEach(x => x.classList.toggle('on', !!kind && x.dataset.v === kind));
+  $('#aBack').textContent = aForm ? '返回修改案件' : '返回我的案件';
   show('vAtt');
-});
+}
 $('#aKind').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('#aKind button').forEach(x => x.classList.toggle('on', x === b)); $('#aErr').textContent = ''; });
 $('#aFiles').addEventListener('change', () => { const n = $('#aFiles').files.length; $('#aCount').textContent = n ? `已選 ${n} 個檔案${n > 50 ? '，張數較多，建議連 Wi-Fi 上傳，上傳時請不要關掉畫面' : ''}` : ''; });
 const toB64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(f); });
@@ -2282,7 +2314,10 @@ async function prep(f) {
   if (f.type === 'application/pdf') { if (f.size > 15e6) throw new Error(`${f.name} 超過 15MB，請壓縮後再傳`); return { type: 'application/pdf', data: await toB64(f) }; }
   return shrink(f);
 }
-$('#aBack').addEventListener('click', () => openMine(aMonth));
+$('#aBack').addEventListener('click', () => {
+  if (!aForm) return openMine(aMonth);
+  show('vForm'); dirty = aDirty; docLoad(); $('#docBox').scrollIntoView({ block: 'center' });
+});
 $('#aGo').addEventListener('click', async () => {
   const kind = ($('#aKind .on') || {}).dataset?.v;
   const fs = [...$('#aFiles').files];
