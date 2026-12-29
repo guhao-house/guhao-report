@@ -568,7 +568,7 @@ const money = n => '$' + Number(n || 0).toLocaleString('zh-TW');
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 /* 日期欄位下方顯示民國年（括號西元），例：民國 115(2026) 年 12 月 15 日 */
-const rocTxt = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `民國 ${m[1] - 1911}(${m[1]}) 年 ${+m[2]} 月 ${+m[3]} 日` : ''; };
+const rocTxt = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m && +m[1] >= 100 && +m[1] <= 150 ? `民國 ${+m[1]} 年，會自動換成西元 ${+m[1] + 1911} 年` : m && +m[1] < 1912 ? '' : m ? `民國 ${m[1] - 1911}(${m[1]}) 年 ${+m[2]} 月 ${+m[3]} 日` : ''; };
 function rocHints() {
   $$('input[type="date"]').forEach(el => {
     let h = el.nextElementSibling;
@@ -579,6 +579,16 @@ function rocHints() {
 document.addEventListener('input', e => { if (e.target.type === 'date') rocHints(); });
 document.addEventListener('change', e => { if (e.target.type === 'date') rocHints(); });
 setInterval(rocHints, 700);   // 系統自動帶入的日期也會更新
+/* v36.2 年份打成民國（例 0116）自動換成西元（2027）。離開欄位或按按鈕時才換，打字途中不動；
+   只換民國 100～150 年，換完日期不存在（例 2/29）就不換，照舊擋下 */
+function rocFix(el) {
+  const m = /^0(1[0-4]\d|150)-(\d{2})-(\d{2})$/.exec(el.value || ''); if (!m || el.readOnly || el.disabled) return;
+  const v = `${+m[1] + 1911}-${m[2]}-${m[3]}`, t = new Date(v + 'T00:00:00Z');
+  if (isNaN(t) || t.toISOString().slice(0, 10) !== v) return;
+  el.value = v; ['input', 'change'].forEach(k => el.dispatchEvent(new Event(k, { bubbles: true })));
+}
+document.addEventListener('focusout', e => { if (e.target.type === 'date') rocFix(e.target); });
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('button')) $$('input[type="date"]').forEach(rocFix); }, true);
 
 const ym = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
 /* v33.8 業績截止日：平常 25 號，例外月份由後端給（固豪助手「設定」分頁，依會議紀錄更新） */
