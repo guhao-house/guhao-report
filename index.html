@@ -97,6 +97,10 @@ details.sec[open]>summary{margin-bottom:10px}details.sec[open]>summary::after{co
 .ckshot{max-width:100%;border-radius:10px;margin-top:8px;display:block;border:1px solid var(--line)}
 .cktip{display:block;font-size:13px;color:var(--mut);font-weight:400;margin-top:4px}
 
+/* v40 我的案件三個月份、下一步傳現況照片 */
+#mTabs button small{display:block;font-size:12px;font-weight:400;line-height:1.3}
+.nx{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}.nx p{margin:4px 0;font-size:14px}.nx .btn{margin-top:6px;padding:12px}.tag.k{color:#1b5e20;border-color:#2e7d32;background:#eef7ee}.tag.y{color:#8a5a00;border-color:#c99a2e;background:#fff8e6}
+
 /* v36 放在固豪助手裡：標題列由助手畫 */
 body:not(.emb) .embo{display:none!important}
 .emb [data-reload],.emb>header,.emb .goUtil,.emb #goOffer,.emb #ofBack,.emb #oBack,.emb #dAgain,.emb [data-close],.emb .vals{display:none!important}.emb .spin{margin-top:40px}
@@ -893,7 +897,7 @@ function relogin() {
   try { liff.logout(); } catch (e) {}
   liff.login({ redirectUri: location.href });
 }
-const READS = ['invList', 'invImg', 'regList', 'mineCheck', 'ckOcr', 'ckList', 'ckImg', 'me', 'mine', 'goals', 'get', 'cc', 'propSearch', 'invLookup', 'outSearch', 'outSubs', 'photoInfo', 'docInfo'];
+const READS = ['invList', 'invImg', 'regList', 'mineCheck', 'mineX', 'ckOcr', 'ckList', 'ckImg', 'me', 'mine', 'goals', 'get', 'cc', 'propSearch', 'invLookup', 'outSearch', 'outSubs', 'photoInfo', 'docInfo'];
 async function api(action, extra = {}) {
   if (READS.includes(action)) return apiCall(action, extra);
   writing++;
@@ -1363,14 +1367,40 @@ $('#dAgain').addEventListener('click', () => openForm('成交', '', ''));
 
 /* ---- 我的案件 ---- */
 const stTag = (lab, st) => (!st || st === '免收' || st === '每月收') ? '' : `<span class="tag ${st === '待入帳' ? 'p' : ''}">${lab}${esc(st)}</span>`;
+/* ---- v40 三個月份＋下一步傳現況照片。MX 由後台 mineX 給：每月件數、系統上線前的舊案、每件照片傳了沒；讀不到就照舊顯示原本的按鈕 ---- */
+let MX = null, mineMon = '';
+const MX_FIRST = '2026-12';   // 這個月之前成交回報還沒上線，案件從歷史紀錄帶，只能看
+const mxMonths = () => { const c = bym(new Date()), t = +c.slice(0, 4) * 12 + +c.slice(5) - 1; return [2, 1, 0].map(n => `${Math.floor((t - n) / 12)}-${String((t - n) % 12 + 1).padStart(2, '0')}`); };
+function mxTabs() {
+  const L = mxMonths(), cur = L[2], M = L.includes(mineMon) ? L : L.concat(mineMon);
+  $('#mTabs').innerHTML = M.map(x => { const n = MX && MX.cnt ? MX.cnt[x] : undefined;
+    return `<button data-m="${x}" class="${x === mineMon ? 'on' : ''}">${x.slice(0, 4) !== cur.slice(0, 4) ? x.slice(0, 4) + ' 年 ' : ''}${+x.slice(5)} 月<small>${x === cur ? '本期' : x < MX_FIRST ? '已結帳' : `${cutDay(x)} 號截止`}${n === undefined ? '' : `・${n} 件`}</small></button>`; }).join('');   // 舊的在左、本期在右；不同年的加年份
+}
+const mxOldCard = c => `<li><b>${esc(c.building || c.addr)}</b><div class="mut" style="font-size:14px;margin:2px 0 4px">${esc(c.addr)}</div><span class="tag">${esc(c.type)}</span><span class="tag">${esc(mineAll ? c.people : c.role)}</span><span class="tag k">已結帳</span><br><small>簽約 ${esc(c.date || '—')}｜租期 ${esc(c.start || '—')}～${esc(c.end || '—')}｜服務費 ${money(c.fee)}</small></li>`;
+const mxPz = c => { const x = MX && MX.pz && MX.pz[c.id]; return x && !x.skip ? x : null; };
+function mxNext(c, x) {
+  const d = v => `${+v.slice(5, 7)}/${+v.slice(8, 10)}`, tag = (w, v) => v ? `<span class="tag k">${w}：${d(v)} 已傳</span>` : `<span class="tag y">${w}：還沒傳</span>`;
+  if (x.n === 0 && !x.o && !x.t) return `<div class="nx"><span class="tag p">現況照片還沒上傳</span><p>先把照片放進「2.現況照片」資料夾，才能傳給房東和房客。</p><button type="button" class="mini" data-folder="${esc(c.folderUrl)}">📂 去上傳照片</button></div>`;
+  const to = [x.mo && !x.o ? '房東' : '', x.mt && !x.t ? '房客' : ''].filter(Boolean).join('和');
+  return `<div class="nx">${tag('房東', x.o)}${tag('房客', x.t)}${to ? `<button type="button" class="btn" data-pzgo="${esc(x.key)}">下一步：傳現況照片給${to}</button>` : `<br><button type="button" class="mini" data-pzgo="${esc(x.key)}">看現況照片連結</button>`}</div>`;
+}
+/* 打開固豪助手的「傳現況照片」那一件 */
+function pzGo(key) { if (EMB && EMB.go) return EMB.go('pz1', key); goUrl(`${location.origin}/guhao-assistant/#n=${encodeURIComponent(JSON.stringify({ p: 'pz1', a: key }))}`); }
+/* 清單先出來，件數和照片進度在背景讀 */
+async function mxLoad() {
+  let x; try { x = await api('mineX'); } catch (e) { return; }
+  const a = JSON.stringify(MX && MX.pz || {}); MX = x; if (!$('#vMine').classList.contains('on')) return;
+  mxTabs(); if (mineMon >= MX_FIRST && a !== JSON.stringify(x.pz || {})) { const y = scrollY; renderList('#mList', mineCache); scrollTo(0, y); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && me && $('#vMine').classList.contains('on') && MX && Object.keys(MX.pz || {}).length) mxLoad(); });   // 從助手傳完回來，更新成已傳
 function renderList(sel, list) {
-  $(sel).innerHTML = list.length ? list.map(c => `<li class="${c.done ? 'done' : ''}">${c.done ? '<div class="donebar">✅ 已入帳・資料齊全</div>' : ''}<b>${esc(c.building || c.caseName || c.addr)}</b>
+  $(sel).innerHTML = list.length ? list.map(c => c.old ? mxOldCard(c) : `<li class="${c.done ? 'done' : ''}">${c.done ? '<div class="donebar">✅ 已入帳・資料齊全</div>' : ''}<b>${esc(c.building || c.caseName || c.addr)}</b>
     ${(c.caseName || c.building) ? `<div class="mut" style="font-size:14px;margin:2px 0 4px">${esc(c.addr)}</div>` : '<div style="height:4px"></div>'}
     <span class="tag">${esc(c.type)}</span><span class="tag">${esc(mineAll && c.people ? c.people : c.role)}</span>${c.pending ? `<span class="tag" style="color:#b3261e;border-color:#b3261e">⏳ 待 ${esc(c.pending)} 補填</span>` : ''}${c.offer ? `<span class="tag" style="color:#8a5a00;border-color:#c99a2e;background:#fff8e6">💰 斡旋中 ${money(c.offer.amt)}（${esc(c.offer.pay)} ${esc(c.offer.date.slice(5))}）</span>` : ''}${c.billed === false ? '<span class="tag" style="color:#8a5a00;border-color:#c99a2e">未入帳・尚未計入業績</span>' : ''}${stTag('出租方', c.stL)}${stTag('承租方', c.stT)}${stTag('代管費', c.stM)}
 ${c.paid && !c.done ? `<span class="tag" style="color:#1b5e20;border-color:#2e7d32;background:#eef7ee">💰 已全部入帳</span><div class="miss">還缺：${esc((c.miss || []).join('、'))}</div>` : ''}
     <br><small>${esc(c.id)}｜${esc(c.date)}｜服務費 ${money(c.fee)}｜單據 ${Number(c.docs || 0)} 張</small>
     ${sel === '#mList' && c.pending && me && c.pending === me.name && c.editable ? `<br><button type="button" class="mini" style="background:#b3261e;color:#fff;border-color:#b3261e" data-edit="${esc(c.id)}">📝 補填資料</button>` : ''}
-    ${sel === '#mList' && c.mgmtUrl ? `<br><button type="button" class="mini" data-folder="${esc(c.mgmtUrl)}">📂 代管資料夾</button>` : ''}${sel === '#mList' && c.folderUrl ? `<br><button type="button" class="mini" data-folder="${esc(c.folderUrl)}">📂 雲端資料夾</button> <button type="button" class="mini" data-placed="${esc(c.id)}">✅ 已放好檔案</button>${['成交', '違約'].includes(c.type) ? `<br><button type="button" class="mini" data-plink="${esc(c.id)}">🔗 現況照片傳給客人</button><div class="plink"></div>` : ''}` : ''}
+    ${sel === '#mList' && c.mgmtUrl ? `<br><button type="button" class="mini" data-folder="${esc(c.mgmtUrl)}">📂 代管資料夾</button>` : ''}${sel === '#mList' && c.folderUrl ? `<br><button type="button" class="mini" data-folder="${esc(c.folderUrl)}">📂 雲端資料夾</button> <button type="button" class="mini" data-placed="${esc(c.id)}">✅ 已放好檔案</button>${mxPz(c) ? mxNext(c, mxPz(c)) : ['成交', '違約'].includes(c.type) ? `<br><button type="button" class="mini" data-plink="${esc(c.id)}">🔗 現況照片傳給客人</button><div class="plink"></div>` : ''}` : ''}
     ${c.houseTax ? `<br><span class="tag" style="${c.houseTax.st === '已完成' ? '' : 'color:#b3261e;border-color:#b3261e'}">🏛 房屋稅變更：${c.houseTax.st === '已完成' ? '已完成 ' + esc((c.houseTax.date || '').slice(5)) : '待秘書辦理（未完成不能結案）'}</span>` +
       (sel === '#mList' && c.houseTax.st !== '已完成' && mineSec ? `<br><button type="button" class="mini" style="background:#b3261e;color:#fff;border-color:#b3261e" data-tax="${esc(c.id)}" data-addr="${esc(c.addr)}" data-name="${esc(c.building || c.caseName || '')}">🏛 上傳房屋稅變更證明</button>` : '') +
       (sel === '#mList' && c.houseTax.url ? `<br><button type="button" class="mini" data-folder="${esc(c.houseTax.url.split('（')[0])}">📄 房屋稅變更證明（傳給房東）</button>` : '') : ''}
@@ -1392,16 +1422,18 @@ async function mineCheck() {
 async function openMine(m) {
   show('vLoad'); $('#loadMsg').textContent = '讀取案件…';
   try {
-    const r = await api('mine', { month: m });
-    const cur = bym(new Date()), now = new Date(+cur.slice(0, 4), +cur.slice(5) - 1, 1), last = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    $('#mTabs').innerHTML = [ym(last), ym(now)].map(x => `<button data-m="${x}" class="${x === m ? 'on' : ''}">${x.slice(0, 4) !== ym(now).slice(0, 4) ? x.slice(0, 4) + ' 年 ' : ''}${+x.slice(5)} 月${x === ym(now) ? '（本期）' : ''}</button>`).join('');   // 舊的在左、本期在右；跨年時舊的那顆加年份
+    mineMon = m; const old = m < MX_FIRST;
+    const [r, x] = await Promise.all([api('mine', { month: m }), old ? api('mineX') : null]); if (mineMon !== m) return;   // 連按兩個月份時，只留最後按的
+    if (x) { MX = x; r.list = r.list.concat((x.old || {})[m] || []); }
+    mxTabs();
     mineName = r.name || ''; mineAll = !!r.all; mineSec = r.sec !== undefined ? !!r.sec : !!r.all; mineCache = r.list; renderList('#mList', r.list);
     $('#mInv').style.display = r.invN ? '' : 'none'; $('#mInv').textContent = `🧾 有 ${r.invN || 0} 張發票可以傳給客戶`;
     const ok = r.list.filter(c => c.billed === true), wait = r.list.filter(c => c.billed === false), offs = r.list.filter(c => c.offer);
     const sum = ok.reduce((a, c) => a + Number(c.fee || 0), 0), wsum = wait.reduce((a, c) => a + Number(c.fee || 0), 0);
     $('#mSum').innerHTML = `${esc(m)} 業績（已入帳，${cutDay(m)} 號截止）：${r.all ? '全公司' : ''} ${ok.length} 件，服務費 ${money(sum)}` +
       (wait.length ? `<br>尚未入帳：${wait.length} 件，服務費 ${money(wsum)}（入帳後才計入）` : '') + (wait.length ? `<br><b style="color:var(--gold)">📈 預計達成：${ok.length + wait.length} 件，服務費 ${money(sum + wsum)}</b>（已入帳 ${Math.round(sum / Math.max(1, sum + wsum) * 100)}%，還差 ${money(wsum)} 待收）` : '') + (offs.length ? `<br>斡旋中：${offs.length} 件，斡旋金 ${money(offs.reduce((a, c) => a + Number(c.offer.amt || 0), 0))}（成立後才算成交）` : '') + (r.confirmed ? `<br>月結：${esc(r.confirmed.result)}（${esc(r.confirmed.at)}）` : '');
-    show('vMine'); loadGoals(m); mineCheck();
+    if (old) $('#mSum').innerHTML = `${esc(m)}（已結帳）：${r.all ? '全公司' : ''} ${r.list.length} 件，服務費 ${money(r.list.reduce((a, c) => a + Number(c.fee || 0), 0))}<br>系統 12 月才上線，這裡是之前的成交和續約紀錄，只能看不能改。代管費不在這裡。`;
+    show('vMine'); if (old) $('#goalBox').style.display = 'none'; else { loadGoals(m); mineCheck(); mxLoad(); }
   } catch (e) { fail(e.message); }
 }
 /* ---- 業績目標：公司（管理者）設定；業務在「我的案件」只看自己的進度；主管儀表板另外一頁 ---- */
@@ -1444,7 +1476,7 @@ async function loadGoals(m) {
   const box = $('#goalBox'); box.style.display = 'none';
   $('#goDash').style.display = me && ['管理者', '秘書', '業務助理'].includes(me.role) ? '' : 'none';
   let r; try { r = await api('goals', { month: m }); } catch (e) { return; }
-  goalData = r; if (!r.mine) return;
+  goalData = r; if (!r.mine || mineMon && m !== mineMon) return;   // 已經換到別的月份
   const mm = `${+r.month.slice(5)} 月`, yy = `${r.year} 全年`, M = r.mine.month, Y = r.mine.year;
   const cutM = new Date(+r.month.slice(0, 4), +r.month.slice(5) - 1, cutDay(r.month), 23, 59), cutY = new Date(+r.year, 11, cutDay(`${r.year}-12`), 23, 59);
   box.innerHTML = `<b>🎮 我的業績任務</b><small class="mut">（目標由公司設定）</small>
@@ -2306,6 +2338,7 @@ $('#mList').addEventListener('click', e => {
   const fo = e.target.closest('[data-folder]'); if (fo) { const u = fo.dataset.folder; try { if (liff.isInClient()) liff.openWindow({ url: u, external: true }); else window.open(u, '_blank'); } catch (err) { window.open(u, '_blank'); } return; }
   const pk = e.target.closest('[data-plink]'); if (pk) { plOpen(pk); return; }
   const pa = e.target.closest('[data-pldo]'); if (pa) { plDo(pa); return; }
+  const pg = e.target.closest('[data-pzgo]'); if (pg) { pzGo(pg.dataset.pzgo); return; }
   const pl = e.target.closest('[data-placed]'); if (pl) { placed(pl); return; }
   const b = e.target.closest('[data-att]'); if (!b) return;
   aMonth = ($('#mTabs .on') || {}).dataset?.m || ym(new Date()); aForm = false;
