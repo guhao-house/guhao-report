@@ -2421,14 +2421,19 @@ async function openConfirm(m) {
     show('vConf');
   } catch (e) { fail(e.message); }
 }
+let cBusy = false;
 async function sendConfirm(result, note) {
-  $('#cErr').textContent = '';
+  if (cBusy) return; // 防連按：送出中不再送第二次
+  cBusy = true; $('#cErr').textContent = '';
+  const bs = ['#cOk', '#cFix', '#cSend'].map(q => $(q)).filter(Boolean), hit = $(result === '要補件' ? '#cSend' : '#cOk'), old = hit ? hit.textContent : '';
+  bs.forEach(b => { b.disabled = true; }); if (hit) hit.textContent = '送出中…';
   try {
     await api('confirm', { month: cMonth, result, note });
     $('#cAct').innerHTML = `<div class="ok">✓</div><h2 style="text-align:center">已回覆秘書</h2>
       ${result === '要補件' ? '<button class="btn" id="cNew">現在回報漏掉的案件</button>' : ''}<button class="btn alt" data-close>關閉</button>`;
     const n = $('#cNew'); if (n) n.addEventListener('click', () => openForm('成交', '', ''));
-  } catch (e) { $('#cErr').textContent = e.message; }
+  } catch (e) { bs.forEach(b => { b.disabled = false; }); if (hit) hit.textContent = old; $('#cErr').textContent = '沒有送出成功，請再按一次：' + e.message; }
+  finally { cBusy = false; }
 }
 $('#cOk').addEventListener('click', () => sendConfirm('確認無誤', ''));
 $('#cFix').addEventListener('click', () => { $('#cFixBox').style.display = 'block'; $('#cNote').focus(); });
